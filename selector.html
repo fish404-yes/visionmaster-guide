@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="按工位的拍摄方式、相机位置和动作目标选择 VisionMaster 双 Mark 定位流程。">
+  <meta name="theme-color" content="#f8fafc">
+  <title>项目选型 · VisionMaster 实操手册</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/selector.css">
+  <script src="assets/selector.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="VisionMaster 实操手册首页">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-type"><strong>VisionMaster</strong><span>实操手册</span></span>
+      </a>
+      <nav class="main-nav" aria-label="站点导航"><a href="./">首页</a><a href="operators.html">算子手册</a><a href="cases.html">实操案例</a><a href="debug.html">调机台</a></nav>
+      <a class="repo-link" href="https://github.com/fish404-yes/visionmaster-guide">GitHub 仓库</a>
+    </div>
+  </header>
+  <main id="main" class="container page-main">
+    <div class="page-intro">
+      <h1>双 Mark 项目选型</h1>
+      <p>按工位的拍摄条件，查需要准备的标定数据、方案流程和第一项验证。</p>
+    </div>
+    <div class="selector-layout">
+      <form id="plan-options" class="selector-form" aria-label="工位拍摄条件">
+        <fieldset>
+          <legend>工位做什么</legend>
+          <label><input name="task" type="radio" value="pick" checked> 抓取定位</label>
+          <label><input name="task" type="radio" value="place"> 上下相机对位贴合</label>
+        </fieldset>
+        <fieldset>
+          <legend>一张图能看到目标上的两个 Mark 吗</legend>
+          <p>做贴合时，按托盘或放置目标来选。</p>
+          <label><input name="views" type="radio" value="one"> 能，一张图拍到两个点</label>
+          <label><input name="views" type="radio" value="two" checked> 分两张图拍</label>
+        </fieldset>
+        <fieldset>
+          <legend>拍目标的相机怎么装</legend>
+          <label><input name="mount" type="radio" value="fixed"> 固定在工位</label>
+          <label><input name="mount" type="radio" value="wrist" checked> 装在机械手工装上</label>
+        </fieldset>
+      </form>
+      <section class="selector-result" id="plan-result" aria-label="推荐流程">
+        <h2 id="recommendation-title" aria-live="polite"></h2>
+        <p id="plan-summary"></p>
+        <div id="plan-content"></div>
+      </section>
+    </div>
+    <noscript><p class="no-script">请开启 JavaScript 查看对应工位的建议。</p></noscript>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>VisionMaster 实操手册</strong><p>定位流程以平面双 Mark 为例。</p></div>
+      <div class="footer-links"><a href="debug.html">模拟调机</a><a href="checklist.html">工位验收表</a></div>
+    </div>
+  </footer>
+</body>
+</html>

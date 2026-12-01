@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在浏览器里单步检查双 Mark 定位，复现点序接反、标定换算异常和缺失 B 点。">
+  <meta name="theme-color" content="#f8fafc">
+  <title>双 Mark 调机台 · VisionMaster 实操手册</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/debug.css">
+  <script src="assets/mark-model.js" defer></script>
+  <script src="assets/mark-chart.js" defer></script>
+  <script src="assets/debug.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="VisionMaster 实操手册首页">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-type"><strong>VisionMaster</strong><span>实操手册</span></span>
+      </a>
+      <nav class="main-nav" aria-label="站点导航"><a href="./">首页</a><a href="operators.html">算子手册</a><a href="cases.html">实操案例</a><a href="debug.html" aria-current="page">调机台</a></nav>
+      <a class="repo-link" href="https://github.com/fish404-yes/visionmaster-guide">GitHub 仓库</a>
+    </div>
+  </header>
+  <main id="main" class="container page-main debug-main">
+    <header class="debug-intro">
+      <div>
+        <p class="eyebrow">浏览器模拟</p>
+        <h1>双 Mark 调机台</h1>
+        <p>选一个场景，沿着拍照、换算、测量和放行查一轮结果。</p>
+      </div>
+      <a class="text-action" href="case.html?id=dual-mark">查看案例与接线图</a>
+    </header>
+
+    <section class="sim-scenario" aria-labelledby="scenario-title">
+      <h2 id="scenario-title">选择场景</h2>
+      <div class="scenario-buttons" id="scenario-buttons"></div>
+    </section>
+
+    <section class="sim-run" aria-label="单步调机">
+      <nav class="sim-steps" id="sim-steps" aria-label="调机步骤"></nav>
+      <div id="sim-workspace" class="sim-workspace"></div>
+      <div class="sim-controls">
+        <p id="step-status" role="status"></p>
+        <div class="sim-step-actions">
+          <button class="button" type="button" id="previous-step">上一步</button>
+          <button class="button button-primary" type="button" id="next-step">下一步</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="debug-more"><a href="selector.html">项目选型</a><a href="checklist.html">工位验收表</a></div>
+    <noscript><p class="no-script">请开启 JavaScript 使用单步调机练习。</p></noscript>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>VisionMaster 实操手册</strong><p>调机台使用同一套合成样图和练习坐标。</p></div>
+      <div class="footer-links"><a href="case.html?id=dual-mark">双 Mark 案例</a><a href="https://github.com/fish404-yes/visionmaster-guide/issues">反馈问题</a></div>
+    </div>
+  </footer>
+</body>
+</html>

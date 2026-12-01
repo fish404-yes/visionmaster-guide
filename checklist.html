@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="填写并打印 VisionMaster 双 Mark 工位验收表，核对采图、标定、位姿、异常和通信。">
+  <meta name="theme-color" content="#f8fafc">
+  <title>工位验收表 · VisionMaster 实操手册</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/checklist.css">
+  <script src="assets/checklist.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="VisionMaster 实操手册首页">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-type"><strong>VisionMaster</strong><span>实操手册</span></span>
+      </a>
+      <nav class="main-nav" aria-label="站点导航">
+        <a href="./">首页</a>
+        <a href="operators.html">算子手册</a>
+        <a href="cases.html">实操案例</a>
+        <a href="debug.html">调机台</a>
+      </nav>
+      <a class="repo-link" href="https://github.com/fish404-yes/visionmaster-guide">GitHub 仓库</a>
+    </div>
+  </header>
+  <main id="main" class="container page-main checklist-page" aria-labelledby="page-title">
+    <div class="page-intro checklist-intro">
+      <div>
+        <h1 id="page-title">工位验收表</h1>
+        <p class="checklist-instruction">填写工位公差后逐项验收。记录实测值或待修正事项，最后打印为 A4 纵向。</p>
+      </div>
+      <button class="button button-primary checklist-print" type="button" id="print-checklist" data-print-checklist>打印验收表</button>
+    </div>
+    <form id="station-checklist" autocomplete="off">
+      <div class="checklist-meta">
+        <fieldset class="checklist-fields">
+          <legend>工位信息</legend>
+          <div class="checklist-info">
+            <label class="checklist-field" for="checklist-project">
+          <span>项目</span>
+          <input class="screen-entry" type="text" id="checklist-project" maxlength="46" placeholder="填写项目名">
+          <span class="print-value" data-print-for="checklist-project"></span>
+        </label>
+            <label class="checklist-field" for="checklist-station">
+          <span>工位</span>
+          <input class="screen-entry" type="text" id="checklist-station" maxlength="46" placeholder="填写工位编号或名称">
+          <span class="print-value" data-print-for="checklist-station"></span>
+        </label>
+            <label class="checklist-field" for="checklist-version">
+          <span>VM 版本</span>
+          <input class="screen-entry" type="text" id="checklist-version" maxlength="26" placeholder="如 4.4.3">
+          <span class="print-value" data-print-for="checklist-version"></span>
+        </label>
+            <label class="checklist-field" for="checklist-date">
+          <span>验收日期</span>
+          <input class="screen-entry" type="date" id="checklist-date">
+          <span class="print-value" data-print-for="checklist-date"></span>
+        </label>
+          </div>
+        </fieldset>
+        <fieldset class="checklist-fields">
+          <legend>允许误差</legend>
+          <div class="checklist-tolerance">
+            <label class="checklist-field" for="checklist-tolerance-x">
+          <span>ΔX (mm)</span>
+          <input class="screen-entry" type="number" id="checklist-tolerance-x" step="any" min="0" inputmode="decimal" placeholder="填写公差">
+          <span class="print-value" data-print-for="checklist-tolerance-x"></span>
+        </label>
+            <label class="checklist-field" for="checklist-tolerance-y">
+          <span>ΔY (mm)</span>
+          <input class="screen-entry" type="number" id="checklist-tolerance-y" step="any" min="0" inputmode="decimal" placeholder="填写公差">
+          <span class="print-value" data-print-for="checklist-tolerance-y"></span>
+        </label>
+            <label class="checklist-field" for="checklist-tolerance-r">
+          <span>ΔR (°)</span>
+          <input class="screen-entry" type="number" id="checklist-tolerance-r" step="any" min="0" inputmode="decimal" placeholder="填写公差">
+          <span class="print-value" data-print-for="checklist-tolerance-r"></span>
+        </label>
+          </div>
+        </fieldset>
+      </div>
+      <h2 class="checklist-section-title">逐项检查</h2>
+      <table class="checklist-table" role="table">
+        <caption class="visually-hidden">双 Mark 工位逐项验收记录</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">检查项</th>
+            <th scope="col" role="columnheader">验收要点</th>
+            <th scope="col" role="columnheader">结果</th>
+            <th scope="col" role="columnheader">实测记录</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader">两拍同轮</th>
+            <td class="check-criterion" role="cell">核对两次曝光的图像和对应拍照位。A、B 都属于本轮。</td>
+            <td class="check-result" role="cell">
+              <label class="checklist-mobile-label" for="same-cycle-result">结果</label>
+              <select class="screen-entry" aria-label="两拍同轮结果" id="same-cycle-result">
+                <option value="pending">待验收</option>
+                <option value="ok">通过</option>
+                <option value="rework">待修正</option>
+                <option value="na">不适用</option>
+              </select>
+              <span class="print-value" data-print-for="same-cycle-result"></span>
+            </td>
+            <td class="check-notes" role="cell">
+              <label class="checklist-mobile-label" for="same-cycle-notes">实测记录</label>
+              <textarea class="screen-entry" aria-label="两拍同轮实测记录" id="same-cycle-notes" rows="2" maxlength="48" placeholder="实测值或异常"></textarea>
+              <span class="print-value" data-print-for="same-cycle-notes"></span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">固定点复拍</th>
+            <td class="check-criterion" role="cell">从两个拍照位看同一个固定 Mark。换算到同一物理坐标系后，比较坐标差和工位复拍公差。</td>
+            <td class="check-result" role="cell">
+              <label class="checklist-mobile-label" for="calibration-result">结果</label>
+              <select class="screen-entry" aria-label="固定点复拍结果" id="calibration-result">
+                <option value="pending">待验收</option>
+                <option value="ok">通过</option>
+                <option value="rework">待修正</option>
+                <option value="na">不适用</option>
+              </select>
+              <span class="print-value" data-print-for="calibration-result"></span>
+            </td>
+            <td class="check-notes" role="cell">
+              <label class="checklist-mobile-label" for="calibration-notes">实测记录</label>
+              <textarea class="screen-entry" aria-label="固定点复拍实测记录" id="calibration-notes" rows="2" maxlength="48" placeholder="实测值或异常"></textarea>
+              <span class="print-value" data-print-for="calibration-notes"></span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">示教与点序</th>
+            <td class="check-criterion" role="cell">确认基准已保存。示教和当前测量都按 A→B 接入，坐标为 mm，角度为 °。</td>
+            <td class="check-result" role="cell">
+              <label class="checklist-mobile-label" for="reference-result">结果</label>
+              <select class="screen-entry" aria-label="示教与点序结果" id="reference-result">
+                <option value="pending">待验收</option>
+                <option value="ok">通过</option>
+                <option value="rework">待修正</option>
+                <option value="na">不适用</option>
+              </select>
+              <span class="print-value" data-print-for="reference-result"></span>
+            </td>
+            <td class="check-notes" role="cell">
+              <label class="checklist-mobile-label" for="reference-notes">实测记录</label>
+              <textarea class="screen-entry" aria-label="示教与点序实测记录" id="reference-notes" rows="2" maxlength="48" placeholder="实测值或异常"></textarea>
+              <span class="print-value" data-print-for="reference-notes"></span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">已知平移</th>
+            <td class="check-criterion" role="cell">按已知方向平移工件。核对 ΔX、ΔY 的符号，比较实测值与给定值之差是否在公差内。</td>
+            <td class="check-result" role="cell">
+              <label class="checklist-mobile-label" for="translation-result">结果</label>
+              <select class="screen-entry" aria-label="已知平移结果" id="translation-result">
+                <option value="pending">待验收</option>
+                <option value="ok">通过</option>
+                <option value="rework">待修正</option>
+                <option value="na">不适用</option>
+              </select>
+              <span class="print-value" data-print-for="translation-result"></span>
+            </td>
+            <td class="check-notes" role="cell">
+              <label class="checklist-mobile-label" for="translation-notes">实测记录</label>
+              <textarea class="screen-entry" aria-label="已知平移实测记录" id="translation-notes" rows="2" maxlength="48" placeholder="实测值或异常"></textarea>
+              <span class="print-value" data-print-for="translation-notes"></span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">已知转角</th>
+            <td class="check-criterion" role="cell">给工件一个已知转角。按机器人约定核对 ΔR 符号，实测与给定值的角度误差应在公差内。</td>
+            <td class="check-result" role="cell">
+              <label class="checklist-mobile-label" for="rotation-result">结果</label>
+              <select class="screen-entry" aria-label="已知转角结果" id="rotation-result">
+                <option value="pending">待验收</option>
+                <option value="ok">通过</option>
+                <option value="rework">待修正</option>
+                <option value="na">不适用</option>
+              </select>
+              <span class="print-value" data-print-for="rotation-result"></span>
+            </td>
+            <td class="check-notes" role="cell">
+              <label class="checklist-mobile-label" for="rotation-notes">实测记录</label>
+              <textarea class="screen-entry" aria-label="已知转角实测记录" id="rotation-notes" rows="2" maxlength="48" placeholder="实测值或异常"></textarea>
+              <span class="print-value" data-print-for="rotation-notes"></span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">缺点判定</th>
+            <td class="check-criterion" role="cell">先完成一轮有效检测，再换用缺 Mark 的输入。检查本轮有效位为 0，偏移结果清空。</td>
+            <td class="check-result" role="cell">
+              <label class="checklist-mobile-label" for="missing-mark-result">结果</label>
+              <select class="screen-entry" aria-label="缺点判定结果" id="missing-mark-result">
+                <option value="pending">待验收</option>
+                <option value="ok">通过</option>
+                <option value="rework">待修正</option>
+                <option value="na">不适用</option>
+              </select>
+              <span class="print-value" data-print-for="missing-mark-result"></span>
+            </td>
+            <td class="check-notes" role="cell">
+              <label class="checklist-mobile-label" for="missing-mark-notes">实测记录</label>
+              <textarea class="screen-entry" aria-label="缺点判定实测记录" id="missing-mark-notes" rows="2" maxlength="48" placeholder="实测值或异常"></textarea>
+              <span class="print-value" data-print-for="missing-mark-notes"></span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">恢复检测</th>
+            <td class="check-criterion" role="cell">两点恢复后再次触发。检查新一轮的图像和拍照位，并确认原示教基准仍生效。</td>
+            <td class="check-result" role="cell">
+              <label class="checklist-mobile-label" for="recovery-result">结果</label>
+              <select class="screen-entry" aria-label="恢复检测结果" id="recovery-result">
+                <option value="pending">待验收</option>
+                <option value="ok">通过</option>
+                <option value="rework">待修正</option>
+                <option value="na">不适用</option>
+              </select>
+              <span class="print-value" data-print-for="recovery-result"></span>
+            </td>
+            <td class="check-notes" role="cell">
+              <label class="checklist-mobile-label" for="recovery-notes">实测记录</label>
+              <textarea class="screen-entry" aria-label="恢复检测实测记录" id="recovery-notes" rows="2" maxlength="48" placeholder="实测值或异常"></textarea>
+              <span class="print-value" data-print-for="recovery-notes"></span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">通信联调<small>可选</small></th>
+            <td class="check-criterion" role="cell">有 PLC 或机器人通信时，检查触发、回执、周期编号和有效位对应本轮。</td>
+            <td class="check-result" role="cell">
+              <label class="checklist-mobile-label" for="handshake-result">结果</label>
+              <select class="screen-entry" aria-label="通信联调结果" id="handshake-result">
+                <option value="pending">待验收</option>
+                <option value="ok">通过</option>
+                <option value="rework">待修正</option>
+                <option value="na">不适用</option>
+              </select>
+              <span class="print-value" data-print-for="handshake-result"></span>
+            </td>
+            <td class="check-notes" role="cell">
+              <label class="checklist-mobile-label" for="handshake-notes">实测记录</label>
+              <textarea class="screen-entry" aria-label="通信联调实测记录" id="handshake-notes" rows="2" maxlength="48" placeholder="实测值或异常"></textarea>
+              <span class="print-value" data-print-for="handshake-notes"></span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </form>
+    <div class="checklist-links">
+      <button class="button button-primary checklist-print checklist-print-bottom" type="button" data-print-checklist>打印填好的表</button>
+      <a class="text-action" href="selector.html">查看项目选型</a>
+      <a class="text-action" href="debug.html">复现异常步骤</a>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>VisionMaster 实操手册</strong><p>独立整理的中文学习资料，模块名称以 4.4.3 为基准。</p></div>
+      <div class="footer-links"><a href="https://pinfo.hikrobotics.com/hkws/unzip/20260602153721_99404_doc/index.html?guid=GUID-7A3742E9-2D93-4577-AB78-3F4F1DD37585.html">海康机器人在线手册</a><a href="https://github.com/fish404-yes/visionmaster-guide/issues">反馈问题</a></div>
+    </div>
+  </footer>
+</body>
+</html>
