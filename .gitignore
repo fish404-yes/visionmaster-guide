@@ -1,4 +1,5 @@
 .planning/
+.archify/
 .qa/
 node_modules/
 __pycache__/

@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="查询 VisionMaster 4.4.3 算子的输入、输出、参数和现场调试思路。">
+  <meta name="description" content="按算子名称、案例或现场问题查询 VisionMaster 4.4.3 实操手册。">
   <meta name="theme-color" content="#f8fafc">
   <title>算子手册 · VisionMaster 实操手册</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css">
   <script src="assets/operators.js" defer></script>
   <script src="assets/cases.js" defer></script>
+  <script src="assets/search.js" defer></script>
   <script src="assets/site.js" defer></script>
 </head>
 <body data-page="operators">
@@ -28,20 +29,25 @@
   <div class="page-intro">
     <p class="eyebrow">VisionMaster 4.4.3</p>
     <h1 id="page-title">算子手册</h1>
-    <p>从输入和输出看模块怎么接，从调试现象找参数该怎么改。</p>
+    <p>搜索算子名称或现场问题，找到接线说明和相关案例。</p>
   </div>
   <div class="library-layout">
+    <form id="operator-search-form" class="list-search library-search" role="search" action="operators.html">
+      <label class="visually-hidden" for="operator-search">搜索算子、案例或现场问题</label>
+      <span class="search-icon" aria-hidden="true"></span>
+      <input id="operator-search" name="q" type="search" placeholder="搜算子或现场问题" autocomplete="off">
+      <button class="button button-primary" type="submit">搜索</button>
+    </form>
     <aside class="library-sidebar" aria-label="分类筛选">
       <nav class="filter-menu" aria-label="算子分类"><h2>算子分类</h2><div id="category-filters"></div></nav>
     </aside>
-    <section class="library-results" aria-label="算子查找结果">
-      <form id="operator-search-form" class="list-search" role="search" action="operators.html">
-        <label class="visually-hidden" for="operator-search">搜索 VM 算子</label>
-        <span class="search-icon" aria-hidden="true"></span>
-        <input id="operator-search" name="q" type="search" placeholder="搜索名称、参数或关键词" autocomplete="off">
-        <button class="button button-primary" type="submit">搜索</button>
-      </form>
+    <section class="library-results" aria-label="查找结果">
       <p class="result-count" id="operator-result-count" role="status"></p>
+      <section class="case-matches" id="case-matches" aria-labelledby="case-matches-title" hidden>
+        <h2 id="case-matches-title">相关案例</h2>
+        <div id="case-results"></div>
+      </section>
+      <h2 id="operator-results-title" class="results-heading" hidden>相关算子</h2>
       <div id="operator-results" class="operator-list"></div>
     </section>
   </div>

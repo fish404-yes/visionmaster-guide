@@ -3,6 +3,7 @@ window.VM_CASES = [
     id: "blob-count",
     title: "三圆点计数",
     category: "存在性与数量检测",
+    keywords: ["圆点计数", "找黑点", "Blob 数量", "面积筛选"],
     excerpt: "在灰度图上分割黑色区域，按面积剔除杂点，用数量条件判定恰好三个。",
     cover: "assets/case-blob.png",
     coverAlt: "灰底图像中有三个黑色圆点",
@@ -51,17 +52,52 @@ window.VM_CASES = [
     id: "dual-mark",
     title: "两拍双 Mark 托盘定位",
     category: "腕上相机定位",
+    keywords: ["两张照片各一个Mark", "两张图两个Mark", "标定映射", "拍照位置", "示教基准", "中点偏移", "P−F", "缺B点", "双点定位"],
     excerpt: "相机分两次拍 A、B。先把两个圆心放到同一坐标系，再比较中点和 A→B 的方向。",
     cover: "assets/case-marks.png",
     coverAlt: "标准 A 到 B 基线和一条轻微旋转的当前基线",
-    operators: ["image-source", "circle", "blob", "calib-transform", "calculator", "point-to-point", "send-data"],
+    operators: ["image-source", "blob", "script", "condition-branch", "point-to-point", "circle", "calib-transform", "calculator", "send-data"],
     flow: [
       { label: "两次曝光", nodes: [["第 1 拍", "图像 A + 当时 TCP 的 P_A", "image-source"], ["第 2 拍", "图像 B + 当时 TCP 的 P_B", "image-source"]] },
-      { label: "两路换算", nodes: [["找两个圆心", "Blob 或圆查找", "blob"], ["标定转换", "把像素中心换成 F_A、F_B", "calib-transform"]] },
-      { label: "合成基线", nodes: [["变量计算", "按样例标定口径求 A、B", "calculator"], ["点点测量", "点 1 接 A，点 2 接 B", "point-to-point"]] },
-      { label: "按模式处理", nodes: [["示教", "保存 M₀、R₀"], ["生产", "计算 ΔX、ΔY、ΔR"]] },
+      { label: "两路取点与换算", nodes: [["Blob分析", "每路取得一个有效质心", "blob"], ["脚本", "按 P − F 换成公共 XY", "script"]] },
+      { label: "合成基线", nodes: [["条件分支", "两点有效才继续", "condition-branch"], ["点点测量", "点 1 接 A，点 2 接 B", "point-to-point"]] },
+      { label: "按模式处理", nodes: [["示教", "保存 M₀、R₀", "script"], ["生产", "检查基准并输出 ΔX、ΔY、ΔR", "script"]] },
     ],
     sections: [
+      {
+        id: "wiring", title: "VM 接线图与端口",
+        html: `
+          <div class="lesson-action">
+            <div><h3>两路找点，共用一套测量</h3><p>A、B 同一轮有效才合流。测量之后由 Mode 决定存基准还是算偏移。</p></div>
+            <a class="button button-primary" href="diagrams/dual-mark-wiring.html">打开接线图</a>
+          </div>
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="双 Mark 模块订阅表">
+            <table class="wiring-table" role="table">
+              <thead role="rowgroup"><tr role="row"><th scope="col">模块</th><th scope="col">订阅什么</th><th scope="col">运行时看什么</th></tr></thead>
+              <tbody role="rowgroup">
+                <tr role="row"><th scope="row" role="rowheader">1 Blob找MarkA<br>3 Blob找MarkB</th><td role="cell" data-label="订阅">分别订阅 0 图像源A 和 2 图像源B 的输出图像。</td><td role="cell" data-label="查看">两路各找到一个质心。查看 BlobNum、CentroidX、CentroidY。</td></tr>
+                <tr role="row"><th scope="row" role="rowheader">4 坐标换算与校验</th><td role="cell" data-label="订阅">从两路 Blob 订阅数量、模块状态和质心 XY。</td><td role="cell" data-label="查看">本轮成立时 PairOK 为 1，输出 AX、AY、BX、BY。</td></tr>
+                <tr role="row"><th scope="row" role="rowheader">5 两点有效</th><td role="cell" data-label="订阅">订阅坐标换算的 PairOK。</td><td role="cell" data-label="查看">PairOK 为 1 时进入点点测量。任一 Mark 缺失时，OffsetValid 保持为 0。</td></tr>
+                <tr role="row"><th scope="row" role="rowheader">6 点点测量</th><td role="cell" data-label="订阅">点 1 的 XY 接 AX、AY，点 2 的 XY 接 BX、BY。</td><td role="cell" data-label="查看">PointMidX、PointMidY、P2P1Angle、P2P1Dist。</td></tr>
+                <tr role="row"><th scope="row" role="rowheader">7 示教或检测</th><td role="cell" data-label="订阅">订阅点点测量的状态、中点、方向角和距离。读取全局变量 Mode。</td><td role="cell" data-label="查看">示教写 BaseX、BaseY、BaseR。生产查看 DX、DY、DR 与 OffsetValid。</td></tr>
+              </tbody>
+            </table>
+          </div>`,
+      },
+      {
+        id: "vm-practice", title: "按三组样图走一遍",
+        html: `
+          <div class="lesson-action">
+            <div><h3>下载跟做资料</h3><p>离线接线图、两段 VM 脚本、五张合成 BMP 和测试步骤。</p></div>
+            <a class="button" href="samples/dual-mark/dual-mark-materials.zip" download>下载跟做资料 ZIP</a>
+          </div>
+          <ol>
+            <li><strong>示教。</strong> 选标准 A、标准 B，把 Mode 设为 0 后单次执行。预期 BaseX = 90 mm、BaseY = 0 mm、BaseR = 0°，BaselineValid 变为 1。</li>
+            <li><strong>生产。</strong> 两路分别换成当前 A 和当前 B，把 Mode 设为 1 后单次执行。预期 OffsetValid = 1，DX = +4 mm、DY = −3 mm、DR ≈ +4.94°。</li>
+            <li><strong>验证异常分支。</strong> 保持当前 A，把 B 换成缺点图，再执行一轮。预期 B 的候选数为 0，OffsetValid 变为 0。重新换回当前 B 可以用已保存的基准继续计算。</li>
+          </ol>
+          <p class="callout">先在 VM 的模块结果里核对候选数，再看全局变量。OffsetValid 为 1 时，偏移才属于本轮有效数据。</p>`,
+      },
       {
         id: "capture", title: "把两张图和拍照位配成一轮",
         html: `
@@ -122,6 +158,7 @@ D  = R − R₀
     id: "glue-tracking",
     title: "胶路跟随与断胶检测",
     category: "点胶质量检测",
+    keywords: ["胶线断了", "缺胶", "偏胶", "胶宽", "胶路卡尺", "ROI跟随"],
     excerpt: "先定位工件，再让卡尺沿着胶路找两侧边缘，区分胶线偏位、变细和断开。",
     cover: "assets/case-glue.png",
     coverAlt: "沿弯曲蓝色胶线排列的横向卡尺示意",

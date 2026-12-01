@@ -1,6 +1,6 @@
 # VisionMaster 算子实操手册
 
-公开的中文 VM 算子手册和应用案例，适合搭建流程、现场调参以及复习常用模块。首版依据 VisionMaster 4.4.3，包含 21 个可检索算子和 3 个实操案例。
+公开的中文 VM 算子手册和应用案例，适合搭建流程、现场调参以及复习常用模块。内容依据 VisionMaster 4.4.3，包含 22 个可检索算子和 3 个实操案例。
 
 - [打开网站](https://fish404-yes.github.io/visionmaster-guide/)
 - [查算子](https://fish404-yes.github.io/visionmaster-guide/operators.html)
@@ -11,7 +11,7 @@
 | 案例 | 练习内容 |
 | --- | --- |
 | 三圆点计数 | 图像源、Blob 分割、面积筛选和数量判定，提供 4 张 BMP |
-| 两拍双 Mark 托盘定位 | 配对两次曝光、统一坐标、比较中点和方向角，提供 5 张 BMP、模拟拍照位和换算系数 |
+| 两拍双 Mark 托盘定位 | 配对两次曝光、统一坐标、比较中点和方向角，提供接线图、两段 VM 脚本、5 张 BMP 和换算系数 |
 | 胶路跟随与断胶检测 | 工件定位、位置修正、跟随找边、缺陷汇总，提供原创图解和既有 SDK 试验结果 |
 
 案例页注明试验范围。样图、数值练习和既有本机 SDK 验证可以用来理解行为。现场精度、标定、光照和通信需要按工位联调。
@@ -24,6 +24,7 @@
 | --- | --- |
 | 算子条目、手册页码、案例关联 | [assets/operators.js](assets/operators.js) |
 | 案例流程、接线说明、参数与结果 | [assets/cases.js](assets/cases.js) |
+| 现场问题与算子、案例的搜索关联 | [assets/search.js](assets/search.js) |
 | Blob 样图切换和双 Mark 练习 | [assets/exercises.js](assets/exercises.js) |
 | 可直接导入 VM 的合成样图 | [samples](samples/) |
 | 页面样式 | [assets/site.css](assets/site.css) |

@@ -58,46 +58,47 @@
     </a>`;
   }
 
-  function normalized(text) {
-    return text.normalize("NFKC").toLocaleLowerCase("zh-CN");
+  function caseMatch(lesson) {
+    return `<a class="case-match" href="${caseUrl(lesson.id)}">
+      <img src="${escape(lesson.cover)}" width="720" height="360" alt="">
+      <div><h3>${escape(lesson.title)}</h3><p>${escape(lesson.excerpt)}</p></div>
+      <span aria-hidden="true">→</span>
+    </a>`;
   }
 
   function renderLibrary() {
     const form = $("#operator-search-form");
     const input = $("#operator-search");
     const results = $("#operator-results");
+    const resultsTitle = $("#operator-results-title");
+    const caseMatches = $("#case-matches");
+    const caseResults = $("#case-results");
     const filters = $("#category-filters");
     const resultCount = $("#operator-result-count");
-    const index = operators.map(operator => ({
-      operator,
-      name: normalized(operator.name),
-      main: normalized([operator.name, ...operator.tags].join(" ")),
-      text: normalized([
-        operator.name, operator.summary, categories[operator.category].name,
-        ...operator.inputs.flat(), ...operator.parameters.flat(), ...operator.outputs.flat(),
-        ...operator.diagnostics.flat(), ...operator.tags, ...operator.steps,
-      ].join(" ")),
-    }));
+    const find = window.VM_SEARCH.create(operators, cases, categories);
     let category = "";
 
     function update() {
       const query = input.value.trim();
-      const phrase = normalized(query);
-      const tokens = phrase.split(/\s+/u).filter(Boolean);
-      const score = item => (item.name === phrase ? 4 : 0) + (item.main.includes(phrase) ? 2 : 0);
-      const filtered = index
-        .filter(item => (!category || item.operator.category === category) && tokens.every(token => item.text.includes(token)))
-        .sort((left, right) => score(right) - score(left));
+      const found = find(query, category);
       filters.innerHTML = [["", { name: "全部算子" }], ...Object.entries(categories)].map(([id, item]) => {
         const count = id ? operators.filter(operator => operator.category === id).length : operators.length;
         return `<a href="${escape(listUrl(id, query))}"${category === id ? ' aria-current="page"' : ""}>
           ${escape(item.name)} <span>${count}</span>
         </a>`;
       }).join("");
-      resultCount.textContent = (category ? categories[category].name + " · " : "") + filtered.length + " 个匹配算子";
-      results.innerHTML = filtered.length ? filtered.map(item => operatorCard(item.operator)).join("") :
-        `<div class="state-message"><strong>没有找到匹配的算子</strong>
-          <p>可以缩短关键词，或切换回<a href="operators.html">全部算子</a>。</p></div>`;
+      const scope = category ? categories[category].name + " · " : "";
+      const caseCount = found.active ? " · " + found.cases.length + " 个案例" : "";
+      resultCount.textContent = scope + found.operators.length + " 个算子" + caseCount;
+      caseMatches.hidden = found.cases.length === 0;
+      caseResults.innerHTML = found.cases.map(caseMatch).join("");
+      resultsTitle.hidden = !found.active || found.operators.length === 0;
+      if (found.operators.length || found.cases.length) {
+        results.innerHTML = found.operators.map(operatorCard).join("");
+      } else {
+        results.innerHTML = `<div class="state-message"><strong>没有找到匹配内容</strong>
+          <p>试试短一点的词，如“双 Mark”或“断胶”，也可以查看<a href="operators.html">全部算子</a>。</p></div>`;
+      }
     }
 
     function readUrl() {
@@ -160,6 +161,16 @@
     ).join("")}</dl>`;
   }
 
+  function connectionGuide(operator) {
+    return `<section class="article-section operator-wiring" aria-labelledby="wiring-title">
+      <div class="wiring-heading"><h2 id="wiring-title">接线速查</h2><a class="text-action" href="#connect">查看接线步骤</a></div>
+      <div class="operator-ports">
+        <div id="inputs"><h3>上游输入</h3>${definitionList(operator.inputs)}</div>
+        <div id="outputs"><h3>下游输出</h3>${definitionList(operator.outputs)}</div>
+      </div>
+    </section>`;
+  }
+
   function related(items, makeUrl) {
     return `<div class="related-links">${items.map(item =>
       `<a class="button" href="${makeUrl(item.id)}">${escape(item.title || item.name)}</a>`
@@ -177,9 +188,7 @@
     const lessons = operator.cases.map(key => byCase.get(key));
     const sections = [
       { id: "connect", title: "接线与调试步骤", html: `<ol>${operator.steps.map(step => `<li>${escape(step)}</li>`).join("")}</ol>` },
-      { id: "inputs", title: "需要哪些输入", html: definitionList(operator.inputs) },
       { id: "settings", title: "常用参数", html: definitionList(operator.parameters) },
-      { id: "outputs", title: "输出与下游", html: definitionList(operator.outputs) },
       { id: "diagnostics", title: "异常怎么排查", html: definitionList(operator.diagnostics) },
     ];
     if (lessons.length) sections.push({ id: "related", title: "动手案例", html: related(lessons, caseUrl) });
@@ -190,7 +199,7 @@
         <a href="${manualUrl}">海康机器人在线手册</a></p>`,
     });
     container.innerHTML = breadcrumb("算子手册", "operators.html", operator.name) +
-      banner(categories[operator.category].name, operator.name, operator.summary) + article(sections);
+      banner(categories[operator.category].name, operator.name, operator.summary) + connectionGuide(operator) + article(sections);
   }
 
   function workflow(steps) {
