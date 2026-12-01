@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="查询 VisionMaster 算子模块用法，跟做 Blob 圆点计数、双 Mark 托盘定位、胶路跟随检测。">
+  <meta name="theme-color" content="#f8fafc">
+  <title>VisionMaster 算子实操手册</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/operators.js" defer></script>
+  <script src="assets/cases.js" defer></script>
+  <script src="assets/site.js" defer></script>
+</head>
+<body data-page="home">
+  <a class="skip-link" href="#main">跳到主内容</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="VisionMaster 实操手册首页">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-type"><strong>VisionMaster</strong><span>实操手册</span></span>
+      </a>
+      <nav class="main-nav" aria-label="站点导航"><a href="./" aria-current="page">首页</a><a href="operators.html">算子手册</a><a href="cases.html">实操案例</a></nav>
+      <a class="repo-link" href="https://github.com/fish404-yes/visionmaster-guide">GitHub 仓库</a>
+    </div>
+  </header>
+  <main id="main">
+  <section class="home-hero container" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="version-label"><span></span> 基于 VisionMaster 4.4.3</p>
+      <h1 id="hero-title">VM 算子<span>实操手册</span></h1>
+      <p class="hero-description">查输入、参数和输出，照着案例把模块接起来。适合搭方案，也适合现场调机时翻查。</p>
+      <form class="hero-search" role="search" action="operators.html">
+        <label class="visually-hidden" for="home-search">搜索 VM 算子</label>
+        <span class="search-icon" aria-hidden="true"></span>
+        <input type="search" id="home-search" name="q" placeholder="搜索算子，如点点测量">
+        <button type="submit" class="button button-primary">查算子</button>
+      </form>
+      <p class="quick-links">常用 <a href="operator.html?id=fast-match">快速匹配</a><a href="operator.html?id=point-to-point">点点测量</a><a href="operator.html?id=calib-transform">标定转换</a></p>
+    </div>
+    <figure class="hero-figure">
+      <img src="assets/hero-inspection.webp" alt="装在机械手工装上的相机，对着金属托盘上的两个圆形 Mark" width="1200" height="800" fetchpriority="high">
+      <figcaption><span></span> 腕上相机和双 Mark 工位示意</figcaption>
+    </figure>
+  </section>
+  <section class="home-section container" aria-labelledby="categories-title">
+    <div class="section-heading">
+      <div><h2 id="categories-title">按任务查算子</h2><p>先找到要解决的环节，再查看怎么接线、怎么调参。</p></div>
+      <a class="text-action" href="operators.html">全部算子 <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="category-grid" id="home-categories"></div>
+  </section>
+  <section class="home-section home-cases" aria-labelledby="home-cases-title">
+    <div class="container">
+      <div class="section-heading">
+        <div><h2 id="home-cases-title">跟着案例搭流程</h2><p>从输入图开始，逐个检查模块的中间结果。</p></div>
+        <a class="text-action" href="cases.html">全部案例 <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="case-grid" id="home-cases"></div>
+    </div>
+  </section>
+</main>
+  <noscript><p class="container no-script">请开启 JavaScript，使用算子检索、案例和坐标练习。</p></noscript>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>VisionMaster 实操手册</strong><p>独立整理的中文学习资料，模块名称以 4.4.3 为基准。</p></div>
+      <div class="footer-links"><a href="https://pinfo.hikrobotics.com/hkws/unzip/20260602153721_99404_doc/index.html?guid=GUID-7A3742E9-2D93-4577-AB78-3F4F1DD37585.html">海康机器人在线手册</a><a href="https://github.com/fish404-yes/visionmaster-guide/issues">反馈问题</a></div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,41 @@
+[
+  {
+    "Name": "标准托盘",
+    "A": {
+      "Image": "standard-a.bmp",
+      "X": 100,
+      "Y": 100
+    },
+    "B": {
+      "Image": "standard-b.bmp",
+      "X": 300,
+      "Y": 100
+    }
+  },
+  {
+    "Name": "当前托盘 · 平移并旋转",
+    "A": {
+      "Image": "shifted-a.bmp",
+      "X": 100,
+      "Y": 100
+    },
+    "B": {
+      "Image": "shifted-b.bmp",
+      "X": 300,
+      "Y": 100
+    }
+  },
+  {
+    "Name": "缺失 B 点",
+    "A": {
+      "Image": "shifted-a.bmp",
+      "X": 100,
+      "Y": 100
+    },
+    "B": {
+      "Image": "missing-b.bmp",
+      "X": 300,
+      "Y": 100
+    }
+  }
+]
