@@ -75,7 +75,7 @@ window.VM_CASES = [
       {
         id: "calibration", title: "为什么样例用 P − F",
         html: `
-          <p><strong>P</strong> 是实际拍照时的 TCP 坐标。这个练习的标定定义为：机械手带相机平移，反复观察一个固定 Mark。将每个像素位置对应的等效 TCP 坐标记作 <strong>F</strong>。所以从标准到当前，P−F 的变化表示 Mark 在公共 XY 中的相对移动。</p>
+          <p><strong>P</strong> 是实际拍照时的 TCP 坐标。标定时，机械手带着相机在 XY 平面平移，多次拍同一个固定 Mark。每次记录圆心像素和拍照 TCP。用这些配对数据拟合 <strong>F</strong>，就能查出某个像素位置对应的等效 TCP 坐标。从标准到当前，P−F 的变化表示 Mark 在公共 XY 中的相对移动。</p>
           <pre class="formula">F_x = 180 − 0.25 × u      F_y = 47.5 + 0.25 × v
 A   = P_A − F_A          B   = P_B − F_B</pre>
           <p>以标准 A 为例，圆心像素是 (320, 210)，代入得到 F_A = (100, 100) mm。P_A 同样是 (100, 100) mm，两者相减得到 A = (0, 0) mm。标准 B 算得 (180, 0) mm。</p>
