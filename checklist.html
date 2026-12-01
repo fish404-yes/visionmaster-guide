@@ -36,6 +36,33 @@
       </div>
       <button class="button button-primary checklist-print" type="button" id="print-checklist" data-print-checklist>打印验收表</button>
     </div>
+    <section class="review-handoff" id="review-handoff" aria-labelledby="review-handoff-title" data-attached="false" hidden>
+      <div class="review-handoff-header">
+        <div>
+          <h2 id="review-handoff-title">本轮复算记录</h2>
+          <p class="review-provenance" id="review-provenance" hidden></p>
+          <p class="review-handoff-status" id="review-handoff-status" role="status"></p>
+        </div>
+        <button class="button button-primary review-handoff-action" type="button" id="attach-review" hidden>附到验收表</button>
+      </div>
+      <div class="review-record" id="review-record" hidden>
+        <table class="review-record-table" aria-label="原始坐标，单位毫米">
+          <thead><tr><th scope="col">点位</th><th scope="col">示教 (mm)</th><th scope="col">当前 (mm)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Mark A</th><td id="review-reference-a"></td><td id="review-current-a"></td></tr>
+            <tr><th scope="row">Mark B</th><td id="review-reference-b"></td><td id="review-current-b"></td></tr>
+          </tbody>
+        </table>
+        <table class="review-record-table" aria-label="复算与 VM 读数对照">
+          <thead><tr><th scope="col">偏移</th><th scope="col">网页</th><th scope="col">VM</th><th scope="col">VM−网页</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">ΔX (mm)</th><td id="review-calc-dx"></td><td id="review-vm-dx"></td><td id="review-diff-dx"></td></tr>
+            <tr><th scope="row">ΔY (mm)</th><td id="review-calc-dy"></td><td id="review-vm-dy"></td><td id="review-diff-dy"></td></tr>
+            <tr><th scope="row">ΔR (°)</th><td id="review-calc-dr"></td><td id="review-vm-dr"></td><td id="review-diff-dr"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
     <form id="station-checklist" autocomplete="off">
       <div class="checklist-meta">
         <fieldset class="checklist-fields">
@@ -253,6 +280,7 @@
     </form>
     <div class="checklist-links">
       <button class="button button-primary checklist-print checklist-print-bottom" type="button" data-print-checklist>打印填好的表</button>
+      <a class="text-action" href="review.html">复算现场坐标</a>
       <a class="text-action" href="selector.html">查看项目选型</a>
       <a class="text-action" href="debug.html">复现异常步骤</a>
     </div>

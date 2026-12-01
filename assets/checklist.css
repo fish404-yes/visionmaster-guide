@@ -10,6 +10,27 @@
 .checklist-instruction { margin-top: 9px; color: var(--muted); }
 .checklist-print { flex: none; }
 
+.review-handoff {
+  margin-bottom: 19px;
+  padding: 13px 16px 15px;
+  border: 1px solid #b9c9e5;
+  border-radius: 12px;
+  background: var(--white);
+}
+.review-handoff-header { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px 16px; }
+.review-handoff-header > div { min-width: 0; }
+.review-handoff-header h2 { font-size: 20px; }
+.review-provenance { margin-top: 4px; color: var(--blue-dark); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.review-handoff-status { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.review-handoff-action { flex: none; }
+.review-record { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 11px; margin-top: 11px; }
+.review-record-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.review-record-table thead { color: var(--blue-dark); background: var(--blue-soft); }
+.review-record-table th, .review-record-table td { padding: 5px 8px; border: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.review-record-table tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+.review-record-table td { font-variant-numeric: tabular-nums; }
+.review-record-table tr > :first-child { width: 76px; }
+
 .checklist-meta {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
@@ -66,6 +87,7 @@
 }
 
 @media screen and (max-width: 740px) {
+  .review-record { grid-template-columns: minmax(0, 1fr); }
   .checklist-meta { grid-template-columns: 1fr; gap: 10px; }
   .checklist-table, .checklist-table tbody { display: block; }
   .checklist-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -89,6 +111,10 @@
 }
 
 @media screen and (max-width: 520px) {
+  .review-handoff { padding-inline: 10px; }
+  .review-record-table { font-size: 13px; }
+  .review-record-table th, .review-record-table td { padding-inline: 4px; }
+  .review-record-table tr > :first-child { width: 64px; }
   .checklist-intro { align-items: start; flex-direction: column; gap: 10px; margin-bottom: 16px; }
   .checklist-fields { padding-inline: 11px; }
   .checklist-section-title { margin-top: 20px; }
@@ -103,6 +129,14 @@
   .checklist-page { width: 100%; padding: 0; margin: 0; }
   .checklist-intro { margin: 0 0 4mm; }
   .checklist-intro h1 { font-size: 21pt; }
+  .review-handoff[data-attached="false"], .review-handoff-action, .review-handoff-status { display: none !important; }
+  .review-handoff { margin-bottom: 3mm; padding: 2mm 2.5mm; border-radius: 2mm; break-inside: avoid; }
+  .review-handoff-header h2 { font-size: 10.5pt; }
+  .review-provenance { margin-top: 0.5mm; font-size: 8.5pt; }
+  .review-record { gap: 2.5mm; margin-top: 1.2mm; }
+  .review-record-table { font-size: 8pt; }
+  .review-record-table th, .review-record-table td { padding: 0.6mm 1.2mm; }
+  .review-record-table tr > :first-child { width: 17mm; }
   .checklist-meta { gap: 3mm; }
   .checklist-info { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5mm 2.5mm; }
   .checklist-tolerance { gap: 1.5mm; }
@@ -122,4 +156,7 @@
   .checklist-ready .print-value { display: block; min-height: 4.8mm; overflow-wrap: anywhere; }
   .checklist-field .print-value { border-bottom: 1px solid #bac5d6; }
   .check-notes .print-value:empty { min-height: 7mm; }
+  .review-handoff[data-attached="true"] + #station-checklist .checklist-table { font-size: 9pt; line-height: 1.35; }
+  .review-handoff[data-attached="true"] + #station-checklist .checklist-table :is(th, td) { padding-block: 1.45mm; }
+  .review-handoff[data-attached="true"] + #station-checklist .checklist-table tr > :nth-child(4) { width: 56mm; }
 }

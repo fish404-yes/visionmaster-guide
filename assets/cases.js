@@ -135,7 +135,8 @@ D  = R − R₀
         exercise: "marks",
         html: `
           <p>输入当次拍照 TCP 的 X、Y 和圆心像素 u、v，观察两根基线怎样分开。标准基线始终为 A₀ = (0, 0) mm、B₀ = (180, 0) mm。</p>
-          <p><a href="debug.html?scene=order&amp;step=3">去调机台单步检查点序、标定和缺 B 点</a></p>`,
+          <p><a href="debug.html?scene=order&amp;step=3">去调机台单步检查点序、标定和缺 B 点</a></p>
+          <p><a href="review.html">用自己工位的坐标复算，并查看偏心抓取点</a></p>`,
       },
       {
         id: "downloads", title: "下载样图和两拍记录",

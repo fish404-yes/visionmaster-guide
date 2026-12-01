@@ -9,7 +9,7 @@
     return 10 * power;
   }
 
-  function draw(canvas, layers, label) {
+  function draw(canvas, layers, label, frame) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (width < 80 || height < 80) return;
@@ -27,9 +27,9 @@
     const ys = markers.map(marker => marker.point.y);
     const left = Math.min(...xs), right = Math.max(...xs);
     const bottom = Math.min(...ys), top = Math.max(...ys);
-    const scale = Math.min((width - 70) / Math.max(12, right - left), (height - 70) / Math.max(24, top - bottom));
+    const scale = frame?.scale ?? Math.min((width - 70) / Math.max(12, right - left), (height - 70) / Math.max(24, top - bottom));
     if (!Number.isFinite(scale) || scale <= 0) return;
-    const center = { x: left / 2 + right / 2, y: bottom / 2 + top / 2 };
+    const center = frame?.center ?? { x: left / 2 + right / 2, y: bottom / 2 + top / 2 };
     const x = value => width / 2 + (value - center.x) * scale;
     const y = value => height / 2 - (value - center.y) * scale;
 
@@ -82,9 +82,13 @@
         context.arc(px, py, marker.radius || 3.4, 0, 2 * Math.PI);
         context.fillStyle = color;
         context.fill();
-        text(marker.label, px - 7, py + marker.offset, color);
+        text(marker.label, px + (marker.labelX ?? -7), py + marker.offset, color);
       }
     }
+    return {
+      center, scale, x, y,
+      point: (px, py) => ({ x: center.x + (px - width / 2) / scale, y: center.y - (py - height / 2) / scale }),
+    };
   }
 
   function baseline(pose, color, markNames, offset) {

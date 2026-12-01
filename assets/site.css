@@ -174,7 +174,7 @@ strong { font-weight: 700; }
 
 .home-section { padding-bottom: 60px; }
 .home-tools { padding-bottom: 42px; }
-.tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tool-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .tool-card { padding: 14px 16px; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 11px; text-decoration: none; }
 .tool-card:first-child { background: #eff5ff; border-color: #c7d9f7; }
 .tool-card:hover { border-color: #8eaadc; color: var(--blue-dark); }

@@ -40,10 +40,19 @@
     };
   }
 
+  function movePoint(point, reference, pose, extraDegrees = 0) {
+    const angle = (pose.angle - reference.angle + extraDegrees) * Math.PI / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const dx = point.x - reference.midpoint.x;
+    const dy = point.y - reference.midpoint.y;
+    return { x: pose.midpoint.x + dx * cos - dy * sin, y: pose.midpoint.y + dx * sin + dy * cos };
+  }
+
   function signed(value) {
     if (Math.abs(value) < 0.005) return "0.00";
     return (value < 0 ? "−" : "+") + Math.abs(value).toFixed(2);
   }
 
-  window.VM_MARK = { presets, convert, measure, offset, baseline, signed };
+  window.VM_MARK = { presets, convert, measure, offset, wrapDegrees, movePoint, baseline, signed };
 })();

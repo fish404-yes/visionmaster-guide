@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="复算现场双 Mark 坐标、对照 VisionMaster 读数和预览偏心抓取点。">
+  <title>现场坐标复算 · VisionMaster 实操手册</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/review.css">
+  <script src="assets/mark-model.js" defer></script>
+  <script src="assets/mark-chart.js" defer></script>
+  <script src="assets/review.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="VisionMaster 实操手册首页"><span class="brand-mark" aria-hidden="true"></span><span class="brand-type"><strong>VisionMaster</strong><span>实操手册</span></span></a>
+      <nav class="main-nav" aria-label="站点导航"><a href="./">首页</a><a href="operators.html">算子手册</a><a href="cases.html">实操案例</a><a href="debug.html">调机台</a></nav>
+      <a class="repo-link" href="https://github.com/fish404-yes/visionmaster-guide">GitHub 仓库</a>
+    </div>
+  </header>
+  <main id="main" class="container page-main review-page">
+    <div class="page-intro review-intro">
+      <div><h1>双 Mark 现场复算</h1><p>输入同一工位坐标系里的标准件和当前件 A/B。坐标用 mm，角度用 °。</p></div>
+      <a class="text-action" href="debug.html">打开模拟调机台</a>
+    </div>
+    <form id="review-form" autocomplete="off">
+      <div class="review-grid">
+        <section class="review-card" aria-labelledby="inputs-title">
+          <div class="review-heading"><h2 id="inputs-title">现场输入</h2><span id="review-source" role="status"></span></div>
+          <div class="review-actions">
+            <button id="review-example" class="button" type="button">载入样例</button>
+            <button id="review-clear" class="button" type="button">清空输入</button>
+          </div>
+          <div id="point-fields"></div>
+          <fieldset class="review-fields">
+            <legend>VM 偏移读数（选填）</legend>
+            <div class="review-fields-three" id="vm-fields"></div>
+          </fieldset>
+          <label class="review-batch">批次或记录号（选填）<input name="batch" type="text" maxlength="24"></label>
+        </section>
+        <section class="review-card" aria-labelledby="result-title">
+          <h2 id="result-title">复算结果</h2>
+          <p id="review-status" class="review-note" role="status"></p>
+          <div class="table-wrapper">
+            <table><thead><tr><th scope="col">点点测量</th><th scope="col">标准件</th><th scope="col">当前件</th></tr></thead><tbody id="pose-values"></tbody></table>
+          </div>
+          <div class="table-wrapper">
+            <table><thead><tr><th scope="col">偏移量</th><th scope="col">网页复算</th><th scope="col">VM 读数</th><th scope="col">VM − 复算</th></tr></thead><tbody id="compare-values"></tbody></table>
+          </div>
+          <p id="review-point-order" class="callout" hidden></p>
+          <p class="review-note">角度从 +X 朝 +Y 为正，角差取 [−180°, 180°)。填 VM 读数前先统一方向约定。</p>
+          <button id="review-export" class="button button-primary" type="button" disabled>带到验收表</button>
+          <p id="review-transfer-status" class="review-note" role="status"></p>
+        </section>
+      </div>
+      <section class="review-card review-grasp" aria-labelledby="grasp-title">
+        <div class="review-heading"><h2 id="grasp-title">偏心抓取点</h2></div>
+        <div class="review-plot-grid">
+          <div>
+            <canvas id="review-chart" role="img" aria-label="两组双 Mark 和抓取点平面图"></canvas>
+            <div class="review-legend"><span>标准 A₀→B₀</span><span>当前 A→B</span><span>抓取点 G₀、G</span></div>
+          </div>
+          <div>
+            <p class="review-note">输入标准抓取点 G₀，或拖动图中的橙点。它到标准中点的偏移会随工件一起转。</p>
+            <div class="review-point-row" id="grasp-fields"></div>
+            <label class="review-angle">绕当前中点附加转角 <output id="preview-angle-value" for="preview-angle">0°</output>
+              <input type="range" id="preview-angle" min="-180" max="180" step="1" value="0">
+            </label>
+            <p class="review-note">滑动条用于看旋转效果。复算和验收记录采用输入的 A/B。</p>
+            <dl class="review-grasp-values"><div><dt>当前中点 M (mm)</dt><dd id="grasp-mid">—</dd></div><div><dt>复算抓取点 G (mm)</dt><dd id="grasp-target">—</dd></div><div><dt>旋转预览 G (mm)</dt><dd id="grasp-preview">—</dd></div></dl>
+          </div>
+        </div>
+      </section>
+    </form>
+    <noscript><p class="no-script">请开启 JavaScript 使用现场复算。</p></noscript>
+  </main>
+  <footer class="site-footer"><div class="container footer-inner"><div><strong>VisionMaster 实操手册</strong><p>现场读数在浏览器内计算。</p></div><div class="footer-links"><a href="case.html?id=dual-mark">两拍双 Mark 案例</a><a href="checklist.html">工位验收表</a></div></div></footer>
+</body>
+</html>

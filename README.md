@@ -11,6 +11,7 @@
 - [双 Mark 调机台](https://fish404-yes.github.io/visionmaster-guide/debug.html) 可逐步检查正常轮次、点序接反、固定点复拍换算异常和缺 B 点。
 - [项目选型](https://fish404-yes.github.io/visionmaster-guide/selector.html) 按动作目标、拍照张数和相机安装位置查看流程。
 - [工位验收表](https://fish404-yes.github.io/visionmaster-guide/checklist.html) 可记录 XYR 公差和实测结果并打印成一页 A4。
+- [现场坐标复算](https://fish404-yes.github.io/visionmaster-guide/review.html) 可核对标准件与当前件 A/B、对照 VM 读数、预览偏心抓取点，并把记录带入验收表。
 
 ## 案例
 
