@@ -96,6 +96,32 @@
   document.querySelectorAll("[data-print-checklist]").forEach(button => {
     button.addEventListener("click", printChecklist);
   });
+  document.getElementById("send-delivery").addEventListener("click", () => {
+    if (!form.reportValidity()) return;
+    const field = name => document.getElementById("checklist-" + name).value.trim();
+    const rows = Array.from(form.querySelectorAll(".checklist-table tbody tr"), row => ({
+      item: row.querySelector("th").firstChild.textContent.trim(),
+      criterion: row.querySelector(".check-criterion").textContent.trim(),
+      measured: row.querySelector("textarea").value.trim(),
+      outcome: row.querySelector("select").value,
+    }));
+    const review = document.getElementById("review-handoff").dataset.attached === "true" ? readReview() : null;
+    const record = {
+      project: field("project"),
+      station: field("station"),
+      version: field("version"),
+      date: field("date"),
+      tolerances: { x: field("tolerance-x"), y: field("tolerance-y"), r: field("tolerance-r") },
+      rows,
+      review,
+    };
+    try {
+      sessionStorage.setItem("vm-guide-delivery-accept-v1", JSON.stringify({ schema: 1, record }));
+      location.assign("delivery.html?accept=1");
+    } catch {
+      document.getElementById("send-delivery-status").textContent = "当前浏览器无法传递验收表，填写内容仍在此页。";
+    }
+  });
   window.addEventListener("beforeprint", preparePrint);
   showReviewHandoff();
   preparePrint();

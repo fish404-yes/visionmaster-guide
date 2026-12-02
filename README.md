@@ -12,6 +12,7 @@
 - [项目选型](https://fish404-yes.github.io/visionmaster-guide/selector.html) 按动作目标、拍照张数和相机安装位置查看流程。
 - [工位验收表](https://fish404-yes.github.io/visionmaster-guide/checklist.html) 可记录 XYR 公差和实测结果并打印成一页 A4。
 - [现场坐标复算](https://fish404-yes.github.io/visionmaster-guide/review.html) 可核对标准件与当前件 A/B、对照 VM 读数、预览偏心抓取点，并把记录带入验收表。
+- [客户交付文档](https://fish404-yes.github.io/visionmaster-guide/delivery.html) 可保存多个本地项目草稿、编排截图说明卡、带入验收记录，并预览和保存 A4 PDF。
 
 ## 案例
 

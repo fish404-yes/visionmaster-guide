@@ -1,0 +1,34 @@
+.delivery-acceptance { display: grid; gap: 14px; }
+.acceptance-meta, .acceptance-row-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.acceptance-field { min-width: 0; display: grid; align-content: start; gap: 4px; font-size: 14px; }
+.acceptance-field > span { color: var(--ink); font-weight: 650; }
+.acceptance-field > :is(input, textarea, select) {
+  display: block; width: 100%; min-width: 0; min-height: 39px; padding: 6px 8px;
+  border: 1px solid #bdcbe2; border-radius: 6px; background: var(--white); color: var(--ink); font: 16px/1.45 var(--font);
+}
+.acceptance-field textarea { resize: vertical; }
+.acceptance-field input:invalid { border-color: #a94437; }
+.acceptance-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.acceptance-rows { display: grid; gap: 11px; }
+.acceptance-empty, .acceptance-review-note { margin: 0; color: var(--muted); }
+.acceptance-review-note .button { margin-left: 6px; }
+.acceptance-row { min-width: 0; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.acceptance-row legend { padding: 0 5px; font-size: 14px; font-weight: 700; }
+.acceptance-remove { margin-top: 9px; }
+.delivery-acceptance-print { display: grid; gap: 3mm; font-size: 10pt; line-height: 1.45; }
+.acceptance-print-context { margin: 0; overflow-wrap: anywhere; }
+.acceptance-print-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 9.5pt; }
+.acceptance-print-table tr { break-inside: avoid; }
+.acceptance-print-table :is(th,td) {
+  padding: 2mm; border: 1px solid #c3cfe0; text-align: left; vertical-align: top; white-space: normal; overflow-wrap: anywhere;
+}
+.acceptance-print-table tbody tr:last-child > * { border-bottom: 1px solid #c3cfe0; }
+.acceptance-print-table thead { background: #eaf0f9; color: #132a47; }
+.acceptance-result-table th:first-child { width: 19%; }
+.acceptance-result-table th:nth-child(2) { width: 36%; }
+.acceptance-result-table th:nth-child(3) { width: 31%; }
+.acceptance-result-table th:nth-child(4) { width: 14%; }
+@media screen and (max-width: 520px) {
+  .acceptance-row-fields { grid-template-columns: minmax(0, 1fr); }
+  .acceptance-print-table :is(th,td) { padding: 4px; }
+}
