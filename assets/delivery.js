@@ -3,6 +3,8 @@
 
   const checks = window.VM_DELIVERY_ACCEPTANCE;
   const storage = window.VM_DELIVERY_STORE;
+  const annotations = window.VM_DELIVERY_ANNOTATIONS;
+  const packages = window.VM_DELIVERY_PACKAGE;
   const $ = selector => document.querySelector(selector);
   const metadata = [
     ["project", "项目名称", 60], ["station", "工位", 45],
@@ -25,12 +27,14 @@
   let edits = 0;
   let lastSave = 0;
   let busy = false;
+  let packageBusy = false;
+  let printing = false;
   let previewing = false;
   let printDirty = true;
   let transfer;
 
   function newStep(title = "") {
-    return { id: crypto.randomUUID(), title, purpose: "", success: "", failure: "", image: null };
+    return { id: crypto.randomUUID(), title, purpose: "", success: "", failure: "", image: null, annotations: [] };
   }
 
   function newDraft() {
@@ -84,6 +88,7 @@
 
   function selectDraft(next) {
     draft = structuredClone(next);
+    for (const step of draft.steps) step.annotations ??= [];
     edits = 0;
     lastSave = 0;
     printDirty = true;
@@ -123,13 +128,14 @@
   }
 
   async function switchDraft(next) {
-    if (busy) return;
+    if (busy) return false;
     await finishImages();
-    if (busy) return;
+    if (busy) return false;
     if (edits !== lastSave) {
-      if (!await saveDraft() || edits !== lastSave) return;
+      if (!await saveDraft() || edits !== lastSave) return false;
     }
     selectDraft(next);
+    return true;
   }
 
   function outlineLabel(entry, index) {
@@ -141,6 +147,7 @@
       ["cover", "项目资料"],
       ...draft.steps.map((entry, index) => [entry.id, outlineLabel(entry, index)]),
       ["acceptance", "验收记录"],
+      ["preflight", "导出检查"],
     ];
     $("#delivery-outline").replaceChildren(...items.map(([id, label]) => {
       const row = element("div", "", "delivery-outline-row");
@@ -204,7 +211,9 @@
       candidate.src = url;
       await candidate.decode();
       if (!draft.steps.includes(step) || pendingImages.get(step) !== job) return;
+      if (step.annotations.length && !window.confirm("换图会清除本图标注，继续换图？")) return;
       step.image = file;
+      step.annotations = [];
       changed();
       if (active === step.id) renderWorkspace();
       releaseUnusedImages();
@@ -238,13 +247,12 @@
     const controls = element("div", "", "delivery-actions");
     controls.append(button(step.image ? "替换截图" : "选择截图", () => input.click()));
     if (step.image) {
-      const image = element("img");
-      image.alt = "当前图文卡的截图";
-      image.src = urlFor(step.image);
-      drop.append(image);
+      drop.append(annotations.editor(urlFor(step.image), step, changed));
       controls.append(button("移除截图", () => {
+        if (step.annotations.length && !window.confirm("移除这张截图和图上的标注？")) return;
         pendingImages.delete(step);
         step.image = null;
+        step.annotations = [];
         changed();
         renderWorkspace();
         releaseUnusedImages();
@@ -303,6 +311,8 @@
         draft.acceptance = next;
         changed();
       });
+    } else if (active === "preflight") {
+      renderPreflight();
     } else {
       renderStepEditor(draft.steps.find(step => step.id === active));
     }
@@ -335,12 +345,7 @@
   function stepContent(step) {
     const body = element("div");
     if (step.image) {
-      const figure = element("figure", "", "delivery-doc-image");
-      const image = element("img");
-      image.alt = (step.title.trim() || "该步骤") + "的流程截图";
-      image.src = urlFor(step.image);
-      figure.append(image);
-      body.append(figure);
+      body.append(annotations.figure(urlFor(step.image), (step.title.trim() || "该步骤") + "的流程截图", step.annotations));
     } else {
       body.append(element("p", "流程截图待补充", "delivery-image-missing"));
     }
@@ -355,9 +360,11 @@
       ...draft.steps.map((step, index) => ({ title: outlineLabel(step, index), body: stepContent(step) })),
       ...checks.pages(draft.acceptance),
     ];
+    const projectTitle = draft.project.trim() || "VM 项目交付";
+    const banner = documentIssues().length ? projectTitle + " · 待补充稿" : projectTitle;
     preview.replaceChildren(...pages.map((page, index) => {
       const sheet = element("article", "", "delivery-sheet");
-      sheet.append(element("p", draft.project.trim() || "VM 项目交付", "delivery-headband"),
+      sheet.append(element("p", banner, "delivery-headband"),
         element("h2", page.title), page.body,
         element("p", [draft.station.trim(), draft.version.trim(), `第 ${index + 1} 页 / 共 ${pages.length} 页`].filter(Boolean).join(" · "), "delivery-doc-footer"));
       return sheet;
@@ -376,6 +383,8 @@
   }
 
   async function printDocument() {
+    if (printing) return;
+    printing = true;
     const control = $("#print-delivery");
     control.disabled = true;
     try {
@@ -387,6 +396,7 @@
     } catch {
       status("有截图尚未加载，请核对预览后重试。", true);
     } finally {
+      printing = false;
       control.disabled = false;
     }
   }
@@ -400,6 +410,120 @@
     history.replaceState(null, "", url);
   }
 
+  function documentIssues() {
+    const issues = [];
+    for (const [name, label] of metadata) {
+      if (!draft[name].trim()) issues.push(["cover", label + "待填写", `[name="${name}"]`]);
+    }
+    if (!draft.steps.length) issues.push(["add-step", "待添加图文卡"]);
+    draft.steps.forEach((step, index) => {
+      const prefix = outlineLabel(step, index);
+      if (!step.title.trim()) issues.push([step.id, prefix + " · 待填写步骤名称", "[name=title]"]);
+      if (!step.image) issues.push([step.id, prefix + " · 待添加截图", "#delivery-drop button"]);
+      for (const [field, label] of notes) {
+        if (!step[field].trim()) issues.push([step.id, prefix + " · 待填写「" + label + "」", `[name="${field}"]`]);
+      }
+      const unexplained = step.annotations.findIndex(mark => !mark.note.trim());
+      if (unexplained !== -1) {
+        issues.push([step.id, prefix + " · 有标注待写说明", `.delivery-mark-entry:nth-child(${unexplained + 1}) input`]);
+      }
+    });
+    const rows = draft.acceptance.rows || [];
+    if (!rows.length) issues.push(["acceptance", "现场验收记录待填写"]);
+    rows.forEach((row, index) => {
+      if (row.outcome === "na") return;
+      const missing = [];
+      if (!row.item.trim()) missing.push("检查项");
+      if (!row.criterion.trim()) missing.push("验收要求");
+      if (!row.measured.trim()) missing.push("实测");
+      if (row.outcome === "pending") missing.push("结论");
+      if (missing.length) {
+        issues.push(["acceptance", (row.item || "验收第 " + (index + 1) + " 项") + " · 待填写" + missing.join("、"),
+          `#delivery-check-${index}-item`]);
+      }
+    });
+    return issues;
+  }
+
+  function renderPreflight() {
+    const issues = documentIssues();
+    workspace.append(element("h2", "导出检查"),
+      element("p", issues.length ? `有 ${issues.length} 项待补充。点任一项可返回编辑，也可以先导出待补充稿。用于培训的文档可保留验收待填。` :
+        "项目资料、图文说明和验收记录均已填写。可预览并核对内容。", "delivery-note"));
+    if (issues.length) {
+      const list = element("ul", "", "delivery-issue-list");
+      for (const [section, label, target] of issues) {
+        const item = element("li");
+        const action = button(label, () => {
+          if (section === "add-step") {
+            $("#add-step").click();
+            return;
+          }
+          active = section;
+          showEditor();
+          const focus = target && workspace.querySelector(target);
+          workspace.scrollIntoView({ block: "start" });
+          focus?.focus();
+        });
+        item.append(action);
+        list.append(item);
+      }
+      workspace.append(list);
+    }
+    const exportAction = button(issues.length ? "导出待补充稿" : "导出 PDF", printDocument);
+    exportAction.classList.add("button-primary");
+    exportAction.id = "print-checked-delivery";
+    workspace.append(exportAction);
+  }
+
+  async function requestExport() {
+    await finishImages();
+    if (!documentIssues().length) {
+      await printDocument();
+      return;
+    }
+    if (previewing) togglePreview();
+    active = "preflight";
+    showEditor();
+    workspace.scrollIntoView({ block: "start" });
+  }
+
+  function setPackageBusy(value) {
+    packageBusy = value;
+    $("#export-project").disabled = value;
+    $("#import-project").disabled = value;
+  }
+
+  async function exportPackage() {
+    if (packageBusy) return;
+    setPackageBusy(true);
+    try {
+      await finishImages();
+      const name = await packages.download(structuredClone(draft));
+      status("已准备项目包 " + name);
+    } catch (error) {
+      status(error.message || "项目包导出失败。", true);
+    } finally {
+      setPackageBusy(false);
+    }
+  }
+
+  async function importPackage(file) {
+    if (!file || packageBusy) return;
+    setPackageBusy(true);
+    try {
+      const body = await packages.read(file);
+      const next = { ...body, id: crypto.randomUUID(), revision: 0, updated: 0 };
+      if (!await switchDraft(next)) return;
+      changed();
+      status("已打开项目包副本。点保存草稿可保留在当前浏览器。");
+    } catch (error) {
+      status(error.message || "无法打开项目包。", true);
+    } finally {
+      setPackageBusy(false);
+    }
+  }
+
   $("#save-draft").addEventListener("click", saveDraft);
   $("#open-draft").addEventListener("click", () => {
     const target = saved.find(item => item.id === picker.value);
@@ -407,7 +531,14 @@
   });
   $("#new-draft").addEventListener("click", () => switchDraft(newDraft()));
   $("#toggle-preview").addEventListener("click", togglePreview);
-  $("#print-delivery").addEventListener("click", printDocument);
+  $("#print-delivery").addEventListener("click", requestExport);
+  $("#export-project").addEventListener("click", exportPackage);
+  $("#import-project").addEventListener("click", () => $("#project-package-input").click());
+  $("#project-package-input").addEventListener("change", event => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    importPackage(file);
+  });
   $("#delivery-outline").addEventListener("click", event => {
     const section = event.target.closest("[data-section]");
     if (!section) return;

@@ -8,9 +8,12 @@
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css">
   <link rel="stylesheet" href="assets/delivery.css">
+  <link rel="stylesheet" href="assets/delivery-annotations.css">
   <link rel="stylesheet" href="assets/delivery-acceptance.css">
   <script src="assets/delivery-store.js" defer></script>
   <script src="assets/delivery-acceptance.js" defer></script>
+  <script src="assets/delivery-annotations.js" defer></script>
+  <script src="assets/delivery-package.js" defer></script>
   <script src="assets/delivery.js" defer></script>
 </head>
 <body>
@@ -44,6 +47,11 @@
         <div class="delivery-actions draft-actions">
           <button type="button" class="button" id="open-draft">打开</button>
           <button type="button" class="button" id="new-draft">新建项目</button>
+        </div>
+        <div class="delivery-actions draft-actions" aria-label="迁移项目">
+          <button type="button" class="button" id="export-project">导出项目包</button>
+          <button type="button" class="button" id="import-project">打开项目包</button>
+          <input type="file" id="project-package-input" accept=".json,application/json" aria-label="选择项目包" hidden>
         </div>
         <h2 class="delivery-subheading">文档内容</h2>
         <div role="navigation" aria-label="选择文档内容" id="delivery-outline"></div>

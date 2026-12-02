@@ -273,5 +273,5 @@
     return output;
   }
 
-  window.VM_DELIVERY_ACCEPTANCE = { empty, readTransfer, clearTransfer, mount, pages };
+  window.VM_DELIVERY_ACCEPTANCE = { empty, normalize: normalized, readTransfer, clearTransfer, mount, pages };
 })();
