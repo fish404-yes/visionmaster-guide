@@ -38,9 +38,9 @@
     return result;
   }
 
-  function annotationsOf(annotations, number, image) {
+  function annotationsOf(annotations, label, image) {
     if (annotations === undefined) return [];
-    const message = `第 ${number} 张图文卡的标注数据有误。`;
+    const message = `${label}的标注数据有误。`;
     if (!Array.isArray(annotations) || annotations.length > 6 || (annotations.length && !image)) {
       throw new Error(message);
     }
@@ -64,10 +64,23 @@
     if (step.trainingFullPage !== undefined && typeof step.trainingFullPage !== "boolean") {
       throw new Error(`${label}的版式设置有误。`);
     }
-    if (step.captureNote !== undefined) {
-      Object.assign(fields, copyText(step, { captureNote: 180 }, `${label}的随手记格式有误。`));
+    return { ...fields, ...captureNoteOf(step, label), trainingFullPage: step.trainingFullPage };
+  }
+
+  function captureNoteOf(picture, label) {
+    return picture.captureNote === undefined ? {} :
+      copyText(picture, { captureNote: 180 }, `${label}的随手记格式有误。`);
+  }
+
+  async function convertComparison(comparison, label, convertImage) {
+    if (comparison === undefined) return undefined;
+    if (!isRecord(comparison) || typeof comparison.enabled !== "boolean") {
+      throw new Error(`${label}的对照设置有误。`);
     }
-    return { ...fields, trainingFullPage: step.trainingFullPage };
+    const picture = label + "的异常画面";
+    const annotations = annotationsOf(comparison.annotations, picture, comparison.image);
+    const image = await convertImage(comparison.image, picture);
+    return { enabled: comparison.enabled, image, annotations, ...captureNoteOf(comparison, picture) };
   }
 
   function toBase64(image, label) {
@@ -143,9 +156,10 @@
       const number = index + 1;
       const label = `第 ${number} 张图文卡`;
       const fields = stepText(item, label);
-      const annotations = annotationsOf(item.annotations, number, item.image);
+      const annotations = annotationsOf(item.annotations, label, item.image);
       const image = await decodeImage(item.image, label);
-      steps.push({ id: crypto.randomUUID(), ...fields, image, annotations });
+      const comparison = await convertComparison(item.comparison, label, decodeImage);
+      steps.push({ id: crypto.randomUUID(), ...fields, image, annotations, comparison });
     }
     const captures = [];
     for (const [index, item] of pending.entries()) {
@@ -169,7 +183,8 @@
     const project = copyText(snapshot, projectFields, "请检查项目资料后再导出项目包。");
     const acceptance = acceptanceOf(snapshot.acceptance);
     const pending = snapshot.captures ?? [];
-    const imageBytes = [...snapshot.steps, ...pending].reduce((total, entry) => total + 4 * Math.ceil((entry.image?.size || 0) / 3), 0);
+    const images = [...snapshot.steps.flatMap(step => [step.image, step.comparison?.image]), ...pending.map(item => item.image)];
+    const imageBytes = images.reduce((total, image) => total + 4 * Math.ceil((image?.size || 0) / 3), 0);
     if (imageBytes > maxBytes) throw fileTooLarge();
 
     const steps = [];
@@ -177,9 +192,10 @@
       const number = index + 1;
       const label = `第 ${number} 张图文卡`;
       const fields = stepText(step, label);
-      const annotations = annotationsOf(step.annotations, number, step.image);
+      const annotations = annotationsOf(step.annotations, label, step.image);
       const image = await packImage(step.image, label);
-      steps.push({ ...fields, image, annotations });
+      const comparison = await convertComparison(step.comparison, label, packImage);
+      steps.push({ ...fields, image, annotations, comparison });
     }
     const captures = [];
     for (const [index, item] of pending.entries()) {

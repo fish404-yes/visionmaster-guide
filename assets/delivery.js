@@ -139,7 +139,10 @@
   }
 
   function releaseUnusedImages() {
-    const activeImages = new Set([...draft.steps, ...draft.captures].map(entry => entry.image));
+    const activeImages = new Set([
+      ...draft.steps.flatMap(step => [step.image, step.comparison?.image]),
+      ...draft.captures.map(entry => entry.image),
+    ]);
     for (const [image, url] of imageUrls) {
       if (activeImages.has(image)) continue;
       URL.revokeObjectURL(url);
@@ -160,7 +163,10 @@
     clearTimeout(saveTimer);
     draft = structuredClone(next);
     draft.captures ??= [];
-    for (const step of draft.steps) step.annotations ??= [];
+    for (const step of draft.steps) {
+      step.annotations ??= [];
+      if (step.comparison) step.comparison.annotations ??= [];
+    }
     edits = 0;
     lastSave = 0;
     printDirty = true;
@@ -296,14 +302,14 @@
     return result;
   }
 
-  function useImage(step, file) {
+  function useImage(step, file, picture = step) {
     if (!file || !imageTypes.test(file.type)) {
       status("请选择 PNG、JPEG 或浏览器支持的位图文件。", true);
       return;
     }
     const job = { wait: null };
-    pendingImages.set(step, job);
-    job.wait = decodeImage(step, file, job);
+    pendingImages.set(picture, job);
+    job.wait = decodeImage(step, picture, file, job);
   }
 
   async function verifyImage(file) {
@@ -359,26 +365,41 @@
     releaseUnusedImages();
   }
 
-  function captureDestinations() {
-    const options = draft.steps.flatMap((step, index) => step.image || pendingImages.has(step) ? [] :
-      [{ id: step.id, label: outlineLabel(step, index) }]);
-    return { options, active };
+  function availablePicture(picture) {
+    return picture && !picture.image && !pendingImages.has(picture);
   }
 
-  function placeCapture(captureId, stepId) {
+  function captureDestinations() {
+    const options = [];
+    draft.steps.forEach((step, index) => {
+      const label = outlineLabel(step, index);
+      const paired = step.comparison?.enabled;
+      if (availablePicture(step)) options.push({ id: step.id, label: paired ? label + " · 正常画面" : label });
+      if (paired && availablePicture(step.comparison)) {
+        options.push({ id: step.id + ":abnormal", label: label + " · 异常画面" });
+      }
+    });
+    const selected = options.find(option => option.id === active || option.id === active + ":abnormal");
+    return { options, active: selected?.id };
+  }
+
+  function placeCapture(captureId, destination) {
     const index = draft.captures.findIndex(entry => entry.id === captureId);
     if (index === -1) return "这张截图已经整理，请从列表重新选择。";
+    const [stepId, slot] = destination.split(":");
     let step = draft.steps.find(entry => entry.id === stepId);
-    if (stepId && (!step || step.image || pendingImages.has(step))) {
-      return "请选择无截图的图文卡，或用「放入卡片」新建一张。";
+    let picture = slot === "abnormal" ? (step?.comparison?.enabled ? step.comparison : null) : step;
+    if (destination && !availablePicture(picture)) {
+      return "请选择空白画面，或用「放入卡片」新建一张图文卡。";
     }
     if (!step) {
       step = newStep();
       draft.steps.push(step);
+      picture = step;
     }
     const [entry] = draft.captures.splice(index, 1);
-    step.image = entry.image;
-    step.captureNote = entry.note;
+    picture.image = entry.image;
+    picture.captureNote = entry.note;
     active = step.id;
     changed();
     capturePanel.render(draft.captures);
@@ -387,29 +408,29 @@
     return "";
   }
 
-  async function decodeImage(step, file, job) {
+  async function decodeImage(step, picture, file, job) {
     try {
       await verifyImage(file);
-      if (!draft.steps.includes(step) || pendingImages.get(step) !== job) return;
-      if (step.annotations.length && !window.confirm("换图会清除本图标注，继续换图？")) return;
-      step.image = file;
-      step.annotations = [];
+      if (!draft.steps.includes(step) || pendingImages.get(picture) !== job) return;
+      if (picture.annotations.length && !window.confirm("换图会清除本图标注，继续换图？")) return;
+      picture.image = file;
+      picture.annotations = [];
       changed();
       if (active === step.id) renderWorkspace();
       renderOutline();
       releaseUnusedImages();
       status("已添加截图。");
     } catch {
-      if (pendingImages.get(step) === job) status("无法读取这张截图，请改用 PNG 或 JPEG。", true);
+      if (pendingImages.get(picture) === job) status("无法读取这张截图，请改用 PNG 或 JPEG。", true);
     } finally {
-      if (pendingImages.get(step) === job) pendingImages.delete(step);
+      if (pendingImages.get(picture) === job) pendingImages.delete(picture);
     }
   }
 
   function untouchedStarter() {
     const [step] = draft.steps;
     return draft.steps.length === 1 && step.title === starterTitle && !step.image &&
-      !pendingImages.has(step) && !step.captureNote?.trim() && notes.every(([field]) => !step[field].trim());
+      !step.comparison && !pendingImages.has(step) && !step.captureNote?.trim() && notes.every(([field]) => !step[field].trim());
   }
 
   function importImages(files) {
@@ -471,35 +492,48 @@
     }
   }
 
-  function imageEditor(step) {
+  function imageEditor(step, abnormal = false) {
+    const paired = step.comparison?.enabled;
+    const picture = abnormal ? step.comparison : step;
+    const label = abnormal ? "异常画面" : paired ? "正常画面" : "流程截图";
+    const prefix = abnormal ? "comparison" : "delivery";
     const drop = element("div", "", "delivery-drop");
-    drop.id = "delivery-drop";
-    drop.append(element("strong", "流程截图"));
+    drop.id = prefix + "-drop";
+    drop.dataset.captureStep = abnormal ? step.id + ":abnormal" : step.id;
+    drop.append(element("strong", label));
+    if (paired) {
+      drop.tabIndex = 0;
+      drop.setAttribute("role", "group");
+      drop.setAttribute("aria-label", label);
+      drop.addEventListener("click", event => {
+        if (event.target === drop || event.target.matches("strong, p.delivery-note")) drop.focus();
+      });
+    }
     const input = element("input");
     input.type = "file";
-    input.id = "delivery-image";
+    input.id = prefix + "-image";
     input.accept = "image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/tiff,image/heic,image/heif";
     input.hidden = true;
     input.addEventListener("change", () => {
-      if (input.files[0]) useImage(step, input.files[0]);
+      if (input.files[0]) useImage(step, input.files[0], picture);
     });
     const controls = element("div", "", "delivery-actions");
-    controls.append(button(step.image ? "替换截图" : "选择截图", () => input.click()));
-    if (step.image) {
-      drop.append(annotations.editor(urlFor(step.image), step, changed));
+    controls.append(button(picture.image ? "替换截图" : "选择截图", () => input.click()));
+    if (picture.image) {
+      drop.append(annotations.editor(urlFor(picture.image), picture, changed));
       controls.append(button("移除截图", () => {
-        if ((step.annotations.length || step.captureNote) && !window.confirm("移除这张截图、随手记和标注？")) return;
-        pendingImages.delete(step);
-        step.image = null;
-        step.annotations = [];
-        delete step.captureNote;
+        if ((picture.annotations.length || picture.captureNote) && !window.confirm("移除这张截图、随手记和标注？")) return;
+        pendingImages.delete(picture);
+        picture.image = null;
+        picture.annotations = [];
+        delete picture.captureNote;
         changed();
         renderWorkspace();
         renderOutline();
         releaseUnusedImages();
       }));
     } else {
-      drop.append(element("p", "在此粘贴剪贴板截图、拖入图片或选择本地文件。", "delivery-note"));
+      drop.append(element("p", paired ? "点击此处后粘贴，或拖入截图。" : "在此粘贴剪贴板截图、拖入图片或选择本地文件。", "delivery-note"));
     }
     drop.append(input, controls);
     drop.addEventListener("dragover", event => {
@@ -515,10 +549,19 @@
       event.preventDefault();
       delete drop.dataset.drag;
       const files = event.dataTransfer.files;
-      if (files.length > 1) importImages(files);
-      else if (files.length) useImage(step, files[0]);
+      if (files.length === 1) useImage(step, files[0], picture);
+      else if (paired) status("请给每个画面各放一张截图。", true);
+      else importImages(files);
     });
-    return drop;
+    const editor = element("div", "", "delivery-picture");
+    editor.append(drop);
+    if (picture.captureNote !== undefined) {
+      const scratch = element("div", "", "delivery-fields delivery-capture-note");
+      const noteLabel = paired ? label + "的随手记（仅草稿）" : "随手记（仅草稿）";
+      editable(scratch, picture, "captureNote", noteLabel, 180, { wide: true, multiline: true });
+      editor.append(scratch);
+    }
+    return editor;
   }
 
   function trainingFullPage(step) {
@@ -535,6 +578,7 @@
       button("删除图文卡", () => {
         if (!window.confirm("删除这张图文卡？")) return;
         pendingImages.delete(step);
+        pendingImages.delete(step.comparison);
         draft.steps.splice(index, 1);
         active = draft.steps[Math.min(index, draft.steps.length - 1)]?.id || "cover";
         changed();
@@ -544,8 +588,27 @@
     header.append(element("h2", "图文卡"), actions);
     const title = element("div", "", "delivery-fields");
     editable(title, step, "title", "步骤名称", 54, { wide: true });
+    const paired = step.comparison?.enabled === true;
+    const comparisonOption = element("label", "", "delivery-batch-option delivery-comparison-option");
+    const comparisonToggle = element("input");
+    comparisonToggle.type = "checkbox";
+    comparisonToggle.id = "delivery-comparison-toggle";
+    comparisonToggle.checked = paired;
+    comparisonToggle.addEventListener("change", () => {
+      step.comparison ??= { image: null, annotations: [] };
+      step.comparison.enabled = comparisonToggle.checked;
+      changed();
+      renderWorkspace();
+      $("#delivery-comparison-toggle").focus({ preventScroll: true });
+    });
+    comparisonOption.append(comparisonToggle, " 正常／异常对照");
+    const pictures = element("div", "", paired ? "delivery-compare-editor" : "");
+    pictures.append(imageEditor(step));
+    if (paired) pictures.append(imageEditor(step, true));
     const fields = element("div", "", "delivery-fields");
     for (const [name, label] of notes) editable(fields, step, name, label, 180, { wide: true, multiline: true });
+    workspace.append(header, title, comparisonOption, pictures, fields);
+    if (paired) return;
     const layout = element("label", "", "delivery-batch-option");
     const fullPage = element("input");
     fullPage.type = "checkbox";
@@ -555,13 +618,7 @@
       changed();
     });
     layout.append(fullPage, " 培训版中单独一页");
-    workspace.append(header, title, imageEditor(step));
-    if (step.captureNote !== undefined) {
-      const scratch = element("div", "", "delivery-fields delivery-capture-note");
-      editable(scratch, step, "captureNote", "随手记（仅草稿）", 180, { wide: true, multiline: true });
-      workspace.append(scratch);
-    }
-    workspace.append(fields, layout);
+    workspace.append(layout);
   }
 
   function moveStep(from, to) {
@@ -614,19 +671,28 @@
     return body;
   }
 
+  function printPicture(picture, label, alt = label) {
+    return picture.image ? annotations.figure(urlFor(picture.image), alt, picture.annotations) :
+      element("p", label + "待补充", "delivery-image-missing");
+  }
+
   function stepContent(step) {
     const body = element("div");
-    if (step.image) {
-      body.append(annotations.figure(urlFor(step.image), (step.title.trim() || "该步骤") + "的流程截图", step.annotations));
-    } else {
-      body.append(element("p", "流程截图待补充", "delivery-image-missing"));
-    }
+    if (step.comparison?.enabled) {
+      const comparison = element("div", "", "delivery-compare-figures");
+      for (const [picture, label] of [[step, "正常画面"], [step.comparison, "异常画面"]]) {
+        const group = element("section");
+        group.append(element("h3", label), printPicture(picture, label));
+        comparison.append(group);
+      }
+      body.append(comparison);
+    } else body.append(printPicture(step, "流程截图", (step.title.trim() || "该步骤") + "的流程截图"));
     body.append(definitionList(notes.map(([name, label]) => [label, step[name]]), "delivery-blocks"));
     return body;
   }
 
   function compactTrainingStep(step) {
-    return !trainingFullPage(step) && step.image && !step.annotations.length &&
+    return !step.comparison?.enabled && !trainingFullPage(step) && step.image && !step.annotations.length &&
       notes.reduce((length, [field]) => length + step[field].trim().length, 0) <= 160;
   }
 
@@ -719,13 +785,19 @@
     draft.steps.forEach((step, index) => {
       const prefix = outlineLabel(step, index);
       if (!step.title.trim()) issues.push([step.id, prefix + " · 待填写步骤名称", "[name=title]"]);
-      if (!step.image) issues.push([step.id, prefix + " · 待添加截图", "#delivery-drop button"]);
+      const pictures = [[step, "#delivery-drop", step.comparison?.enabled ? "正常画面" : "截图"]];
+      if (step.comparison?.enabled) pictures.push([step.comparison, "#comparison-drop", "异常画面"]);
+      for (const [picture, zone, label] of pictures) {
+        if (!picture.image) issues.push([step.id, prefix + " · 待添加" + label, zone + " button"]);
+        const unexplained = picture.annotations.findIndex(mark => !mark.note.trim());
+        if (unexplained !== -1) {
+          const description = step.comparison?.enabled ? label + "有标注待写说明" : "有标注待写说明";
+          issues.push([step.id, prefix + " · " + description,
+            `${zone} .delivery-mark-entry:nth-child(${unexplained + 1}) input`]);
+        }
+      }
       for (const [field, label] of notes) {
         if (!step[field].trim()) issues.push([step.id, prefix + " · 待填写「" + label + "」", `[name="${field}"]`]);
-      }
-      const unexplained = step.annotations.findIndex(mark => !mark.note.trim());
-      if (unexplained !== -1) {
-        issues.push([step.id, prefix + " · 有标注待写说明", `.delivery-mark-entry:nth-child(${unexplained + 1}) input`]);
       }
     });
     if (pdfMode.value === "training") return issues;
@@ -942,7 +1014,10 @@
     event.preventDefault();
     if (capturePanel.handlesPaste(event.target)) collectImages(images, document.activeElement);
     else if (!step) collectImages(images);
-    else useImage(step, images[0]);
+    else {
+      const abnormal = step.comparison?.enabled && event.target.closest?.("#comparison-drop");
+      useImage(step, images[0], abnormal ? step.comparison : step);
+    }
   });
   $("#apply-transfer").addEventListener("click", () => {
     if (!transfer) return;
