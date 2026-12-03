@@ -81,7 +81,8 @@
     const picture = label + "的异常画面";
     const annotations = annotationsOf(comparison.annotations, picture, comparison.image);
     const image = await convertImage(comparison.image, picture);
-    return { enabled: comparison.enabled, image, annotations, ...captureNoteOf(comparison, picture) };
+    const copy = copyText({ signal: "", recovery: "", ...comparison }, { signal: 100, recovery: 120 }, `${label}的异常处理说明有误。`);
+    return { enabled: comparison.enabled, image, annotations, ...captureNoteOf(comparison, picture), ...copy };
   }
 
   function toBase64(image, label) {
@@ -159,6 +160,26 @@
     return { enabled: guide.enabled, ...targets };
   }
 
+  async function unpackCover(cover, steps) {
+    if (cover === undefined) return undefined;
+    const message = "项目包里的封面主图设置有误。";
+    if (!isRecord(cover)) throw new Error(message);
+    const source = cover.source;
+    const image = await decodeImage(cover.image, "封面主图");
+    if (source === "photo" && image) return { source, image };
+    if (source === null) return { source: "", image };
+    if (!Number.isInteger(source) || !steps[source]) throw new Error(message);
+    return { source: steps[source].id, image };
+  }
+
+  async function packCover(cover, steps) {
+    if (!cover?.source && !cover?.image) return undefined;
+    const image = await packImage(cover.image, "封面主图");
+    const index = steps.findIndex(step => step.id === cover.source);
+    const source = cover.source === "photo" && image ? "photo" : index < 0 ? null : index;
+    return { source, image };
+  }
+
   async function read(file) {
     if (!(file instanceof Blob) || file.size === 0) throw new Error("请选择有效的 VM 项目包。");
     if (file.size > maxBytes) throw fileTooLarge();
@@ -195,7 +216,8 @@
       if (!image) throw new Error(`${label}缺少图片。`);
       captures.push({ id: crypto.randomUUID(), ...fields, image });
     }
-    return { ...project, steps, captures, acceptance, guide: unpackGuide(body.guide, steps) };
+    const cover = await unpackCover(body.cover, steps);
+    return { ...project, steps, captures, acceptance, cover, guide: unpackGuide(body.guide, steps) };
   }
 
   function packageName(project) {
@@ -209,7 +231,7 @@
     const project = copyText(snapshot, projectFields, "请检查项目资料后再导出项目包。");
     const acceptance = acceptanceOf(snapshot.acceptance);
     const pending = snapshot.captures ?? [];
-    const images = [...snapshot.steps.flatMap(step => [step.image, step.comparison?.image]), ...pending.map(item => item.image)];
+    const images = [snapshot.cover?.image, ...snapshot.steps.flatMap(step => [step.image, step.comparison?.image]), ...pending.map(item => item.image)];
     const imageBytes = images.reduce((total, image) => total + 4 * Math.ceil((image?.size || 0) / 3), 0);
     if (imageBytes > maxBytes) throw fileTooLarge();
 
@@ -232,7 +254,8 @@
       captures.push({ ...fields, image });
     }
     const guide = packGuide(snapshot.guide, snapshot.steps);
-    const data = { format, version: schemaVersion, document: { ...project, steps, captures, acceptance, guide } };
+    const cover = await packCover(snapshot.cover, snapshot.steps);
+    const data = { format, version: schemaVersion, document: { ...project, steps, captures, acceptance, guide, cover } };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     if (blob.size > maxBytes) throw fileTooLarge();
 

@@ -30,9 +30,11 @@
       "确认当前轮报警原因，复测后查看新结果和放行状态。", "检查拍照和检测条件。两点有效且偏移满足工位要求后再放行。"],
   ];
   const imageTypes = /^image\/(png|jpeg|webp|gif|bmp|x-ms-bmp|avif|tiff|heic|heif)$/i;
+  const imageAccept = "image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/tiff,image/heic,image/heif";
   const imageNameOrder = new Intl.Collator("zh-CN", { numeric: true });
   const batchKey = Symbol("batch images");
   const captureKey = Symbol("captured images");
+  const coverKey = Symbol("cover image");
   const editor = $("#delivery-editor");
   const workspace = $("#delivery-work");
   const preview = $("#delivery-preview");
@@ -80,6 +82,7 @@
     return {
       id: crypto.randomUUID(), revision: 0, updated: 0,
       project: "", station: "", solution: "", version: "", scope: "",
+      cover: { source: "", image: null },
       steps: [newStep(starterTitle)], captures: [], acceptance: checks.empty(), guide: covers.emptyGuide(),
     };
   }
@@ -142,6 +145,7 @@
 
   function releaseUnusedImages() {
     const activeImages = new Set([
+      draft.cover.image,
       ...draft.steps.flatMap(step => [step.image, step.comparison?.image]),
       ...draft.captures.map(entry => entry.image),
     ]);
@@ -166,9 +170,14 @@
     draft = structuredClone(next);
     draft.captures ??= [];
     draft.guide ??= covers.emptyGuide();
+    draft.cover ??= { source: "", image: null };
     for (const step of draft.steps) {
       step.annotations ??= [];
-      if (step.comparison) step.comparison.annotations ??= [];
+      if (step.comparison) {
+        step.comparison.annotations ??= [];
+        step.comparison.signal ??= "";
+        step.comparison.recovery ??= "";
+      }
     }
     edits = 0;
     lastSave = 0;
@@ -299,7 +308,7 @@
     editable(fields, draft, "scope", "交付范围或工位说明", 260, {
       wide: true, multiline: true, rows: 3, placeholder: "如开机确认、对位结果核查和报警处理",
     });
-    details.append(element("h2", "项目资料"), fields, covers.guideEditor(draft.guide, draft.steps, changed));
+    details.append(element("h2", "项目资料"), fields, coverImageEditor(), covers.guideEditor(draft.guide, draft.steps, changed));
 
     const aside = element("section", "", "delivery-cover-preview");
     const miniature = element("div");
@@ -319,6 +328,75 @@
     layout.append(details, aside);
     workspace.append(layout);
     refreshCoverPreview();
+  }
+
+  function coverImageEditor() {
+    const fields = element("div", "", "delivery-fields delivery-cover-image-editor");
+    const label = element("label", "封面主图", "wide");
+    const source = element("select");
+    source.id = "cover-image-source";
+    source.add(new Option("文字封面", ""));
+    if (draft.cover.image) source.add(new Option("已上传的工位照片", "photo"));
+    for (const [index, step] of draft.steps.entries()) {
+      if (step.image) source.add(new Option(outlineLabel(step, index), step.id));
+    }
+    source.value = [...source.options].some(option => option.value === draft.cover.source) ? draft.cover.source : "";
+    source.addEventListener("change", () => {
+      pendingImages.delete(coverKey);
+      draft.cover.source = source.value;
+      changed();
+    });
+    label.append(source);
+    const actions = element("div", "", "delivery-actions wide");
+    const input = element("input");
+    input.type = "file";
+    input.id = "cover-image-upload";
+    input.accept = imageAccept;
+    input.hidden = true;
+    input.addEventListener("change", () => {
+      if (input.files[0]) useCoverImage(input.files[0]);
+      input.value = "";
+    });
+    actions.append(input, button(draft.cover.image ? "更换工位照片" : "上传工位照片", () => input.click()));
+    if (draft.cover.image) actions.append(button("移除上传图", () => {
+      if (!window.confirm("从项目草稿移除上传的工位照片？")) return;
+      pendingImages.delete(coverKey);
+      draft.cover.image = null;
+      if (draft.cover.source === "photo") draft.cover.source = "";
+      changed();
+      renderWorkspace();
+      releaseUnusedImages();
+    }));
+    fields.append(label, actions);
+    return fields;
+  }
+
+  function useCoverImage(file) {
+    if (!imageTypes.test(file.type)) {
+      status("请选择可以打开的位图文件，例如 PNG 或 JPEG。", true);
+      return;
+    }
+    const job = {};
+    pendingImages.set(coverKey, job);
+    job.wait = verifyImage(file).then(() => {
+      if (pendingImages.get(coverKey) !== job) return;
+      draft.cover = { source: "photo", image: file };
+      changed();
+      if (active === "cover") renderWorkspace();
+      releaseUnusedImages();
+      status("已更新封面主图。");
+    }).catch(() => {
+      if (pendingImages.get(coverKey) === job) status("封面图无法读取，请换用 PNG 或 JPEG。", true);
+    }).finally(() => {
+      if (pendingImages.get(coverKey) === job) pendingImages.delete(coverKey);
+    });
+  }
+
+  function coverPhoto() {
+    const isPhoto = draft.cover.source === "photo";
+    const step = draft.steps.find(entry => entry.id === draft.cover.source);
+    const image = isPhoto ? draft.cover.image : step?.image;
+    return image ? { url: urlFor(image), label: isPhoto ? "工位照片" : step.title.trim() || "图文卡截图", isPhoto } : null;
   }
 
   function button(label, action, disabled = false) {
@@ -539,7 +617,7 @@
     const input = element("input");
     input.type = "file";
     input.id = prefix + "-image";
-    input.accept = "image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/tiff,image/heic,image/heif";
+    input.accept = imageAccept;
     input.hidden = true;
     input.addEventListener("change", () => {
       if (input.files[0]) useImage(step, input.files[0], picture);
@@ -622,7 +700,7 @@
     comparisonToggle.id = "delivery-comparison-toggle";
     comparisonToggle.checked = paired;
     comparisonToggle.addEventListener("change", () => {
-      step.comparison ??= { image: null, annotations: [] };
+      step.comparison ??= { image: null, annotations: [], signal: "", recovery: "" };
       step.comparison.enabled = comparisonToggle.checked;
       changed();
       renderWorkspace();
@@ -633,7 +711,14 @@
     pictures.append(imageEditor(step));
     if (paired) pictures.append(imageEditor(step, true));
     const fields = element("div", "", "delivery-fields");
-    for (const [name, label] of notes) editable(fields, step, name, label, 180, { wide: true, multiline: true });
+    for (const [name, label] of notes) {
+      const placeholder = paired && name === "failure" ? "把排查、复拍等动作分行填写" : "";
+      editable(fields, step, name, label, 180, { wide: true, multiline: true, placeholder });
+    }
+    if (paired) {
+      editable(fields, step.comparison, "signal", "异常判断（选填）", 100, { wide: true, multiline: true });
+      editable(fields, step.comparison, "recovery", "恢复条件（选填）", 120, { wide: true, multiline: true });
+    }
     workspace.append(header, title, comparisonOption, pictures, fields);
     if (paired) return;
     const layout = element("label", "", "delivery-batch-option");
@@ -697,17 +782,48 @@
   }
 
   function stepContent(step) {
+    if (step.comparison?.enabled) return exceptionPage(step);
     const body = element("div");
-    if (step.comparison?.enabled) {
-      const comparison = element("div", "", "delivery-compare-figures");
-      for (const [picture, label] of [[step, "正常画面"], [step.comparison, "异常画面"]]) {
-        const group = element("section");
-        group.append(element("h3", label), printPicture(picture, label));
-        comparison.append(group);
-      }
-      body.append(comparison);
-    } else body.append(printPicture(step, "流程截图", (step.title.trim() || "该步骤") + "的流程截图"));
+    body.append(printPicture(step, "流程截图", (step.title.trim() || "该步骤") + "的流程截图"));
     body.append(definitionList(notes.map(([name, label]) => [label, step[name]]), "delivery-blocks"));
+    return body;
+  }
+
+  function exceptionPage(step) {
+    const body = element("div", "", "delivery-exception");
+    const { signal, recovery } = step.comparison;
+    const textLength = step.purpose.length + step.success.length + step.failure.length + (signal?.length || 0) + (recovery?.length || 0);
+    body.classList.toggle("delivery-exception-dense", textLength > 420);
+    if (step.purpose.trim()) body.append(element("p", textValue(step.purpose), "delivery-exception-intro"));
+    if (signal?.trim()) {
+      const callout = element("p", "", "delivery-exception-signal");
+      callout.append(element("strong", "异常判断"), element("span", textValue(signal)));
+      body.append(callout);
+    }
+    const comparison = element("div", "", "delivery-compare-figures");
+    for (const [picture, label, tone] of [[step, "正常画面", "normal"], [step.comparison, "异常画面", "alarm"]]) {
+      const group = element("section", "", "delivery-evidence " + tone);
+      group.append(element("h3", label), printPicture(picture, label));
+      comparison.append(group);
+    }
+    body.append(comparison, definitionList([["判断依据", step.success]], "delivery-blocks"));
+    const actions = element("section", "", "delivery-exception-actions");
+    actions.append(element("h3", "处理步骤"));
+    const lines = step.failure.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    if (lines.length > 1 && lines.length <= 3) {
+      const list = element("ol");
+      list.classList.toggle("delivery-exception-stacked", lines.some(line => line.length > 54));
+      for (const line of lines) list.append(element("li", textValue(line)));
+      actions.append(list);
+    } else {
+      actions.append(element("p", lines.length > 3 ? lines.join(" · ") : textValue(step.failure)));
+    }
+    body.append(actions);
+    if (recovery?.trim()) {
+      const check = element("section", "", "delivery-exception-recovery");
+      check.append(element("h3", "恢复条件"), element("p", textValue(recovery)));
+      body.append(check);
+    }
     return body;
   }
 
@@ -753,7 +869,7 @@
     const host = $("#delivery-cover-mini");
     if (!host) return;
     host.replaceChildren(covers.paper(draft, documentLayout(), {
-      mode: modeLabel(), incomplete: documentIssues().length > 0, miniature: true,
+      mode: modeLabel(), incomplete: documentIssues().length > 0, miniature: true, photo: coverPhoto(),
     }));
   }
 
@@ -768,7 +884,7 @@
     const incomplete = documentIssues().length > 0;
     const mode = modeLabel();
     const banner = [projectTitle, mode, incomplete ? "待补充稿" : ""].filter(Boolean).join(" · ");
-    const cover = covers.paper(draft, layout, { mode, incomplete });
+    const cover = covers.paper(draft, layout, { mode, incomplete, photo: coverPhoto() });
     preview.replaceChildren(cover, ...layout.pages.map((page, index) => {
       const sheet = element("article", "", "delivery-sheet");
       sheet.append(element("p", banner, "delivery-headband"));
