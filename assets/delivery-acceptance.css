@@ -20,14 +20,16 @@
 .acceptance-print-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 9.5pt; }
 .acceptance-print-table tr { break-inside: avoid; }
 .acceptance-print-table :is(th,td) {
-  padding: 2mm; border: 1px solid #c3cfe0; text-align: left; vertical-align: top; white-space: normal; overflow-wrap: anywhere;
+  padding: 2mm; border: 1px solid var(--doc-rule, #ead1c4); text-align: left; vertical-align: top; white-space: normal; overflow-wrap: anywhere;
 }
-.acceptance-print-table tbody tr:last-child > * { border-bottom: 1px solid #c3cfe0; }
-.acceptance-print-table thead { background: #eaf0f9; color: #132a47; }
+.acceptance-print-table thead th { background: var(--doc-tint, #fdf7f3); color: var(--doc-muted, #6d4b3c); }
 .acceptance-result-table th:first-child { width: 19%; }
 .acceptance-result-table th:nth-child(2) { width: 36%; }
 .acceptance-result-table th:nth-child(3) { width: 31%; }
 .acceptance-result-table th:nth-child(4) { width: 14%; }
+@media print {
+  .acceptance-print-table thead th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
 @media screen and (max-width: 520px) {
   .acceptance-row-fields { grid-template-columns: minmax(0, 1fr); }
   .acceptance-print-table :is(th,td) { padding: 4px; }
