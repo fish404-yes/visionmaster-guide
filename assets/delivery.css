@@ -23,7 +23,7 @@
 .delivery-fields .wide { grid-column: 1 / -1; }
 .draft-actions { margin-top: 8px; }
 .delivery-sidebar .delivery-subheading { margin-top: 20px; }
-#delivery-outline { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+#delivery-outline { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 4px; }
 .delivery-outline-row { display: flex; min-width: 0; gap: 6px; }
 .delivery-outline-row button { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; padding: 6px 8px; overflow-wrap: anywhere; text-align: left; line-height: 1.5; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
 .delivery-outline-row button[aria-current="page"] { color: var(--blue-dark); border-color: #c9d9f4; background: #eef4ff; font-weight: 700; }
@@ -45,6 +45,30 @@
 .delivery-batch > button { width: 100%; }
 .delivery-batch-option { display: flex; align-items: start; gap: 4px; }
 .delivery-batch-option input { margin-top: 4px; accent-color: var(--blue); }
+.delivery-captures { grid-column: 1 / -1; }
+.delivery-captures .capture-paste { min-height: 0; margin: 0; padding: 9px; }
+.capture-paste .delivery-note { margin-top: 0; }
+.capture-paste:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.capture-paste kbd { font: 700 13px/1.4 system-ui, sans-serif; white-space: nowrap; }
+.capture-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; max-height: 56vh; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.capture-item { padding: 7px; border: 1px solid var(--line); border-radius: 7px; }
+.capture-item-content { display: grid; grid-template-columns: 63px minmax(0,1fr); gap: 6px; align-items: start; }
+.capture-thumbnail { display: grid; place-items: center; height: 55px; border-radius: 4px; background: #eef4ff; cursor: grab; }
+.capture-thumbnail img { width: 100%; height: 55px; object-fit: contain; pointer-events: none; }
+.capture-item textarea, .capture-destination select {
+  width: 100%; padding: 5px 6px; border: 1px solid #c8d4e7; border-radius: 6px; color: var(--ink); background: var(--white); font: inherit;
+}
+.capture-item textarea { min-height: 55px; resize: vertical; font-size: 14px; }
+.capture-item .delivery-actions { justify-content: space-between; margin-top: 6px; }
+.capture-item .button { min-height: 33px; padding: 4px 7px; font-size: 14px; }
+.capture-destination { width: min(590px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 16px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); background: var(--white); }
+.capture-destination::backdrop { background: #16274588; }
+.capture-destination .capture-preview { display: block; width: 100%; max-height: 34vh; margin-bottom: 9px; background: #f5f8fe; object-fit: contain; }
+.capture-destination label { display: grid; gap: 4px; margin: 8px 0; }
+.capture-destination .delivery-actions { justify-content: flex-end; }
+.capture-destination .delivery-status { margin: 6px 0 0; }
+[data-capture-over] { outline: 2px solid var(--blue); outline-offset: -2px; background-color: #eef4ff; }
+.delivery-capture-note { margin: 0 0 12px; }
 .delivery-step-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: start; }
 .delivery-step-head h2 { margin-top: 4px; }
 .delivery-issue-list { margin: 10px 0; display: grid; gap: 5px; padding: 0; list-style: none; }
@@ -68,6 +92,11 @@
 .delivery-compact-step .delivery-blocks dt, .delivery-compact-step .delivery-blocks dd { display: inline; }
 .delivery-compact-step .delivery-blocks dt { margin-inline-end: 0.6em; }
 
+@media screen and (min-width: 1100px) {
+  .delivery-layout.has-captures { grid-template-columns: minmax(235px, 270px) minmax(225px, 250px) minmax(0,1fr); }
+  .delivery-captures { grid-column: auto; }
+  .delivery-captures .capture-list { grid-template-columns: minmax(0,1fr); }
+}
 @media (max-width: 760px) {
   .delivery-intro { align-items: start; flex-direction: column; }
   .delivery-layout { grid-template-columns: minmax(0,1fr); }

@@ -13,6 +13,7 @@
 - [工位验收表](https://fish404-yes.github.io/visionmaster-guide/checklist.html) 可记录 XYR 公差和实测结果并打印成一页 A4。
 - [现场坐标复算](https://fish404-yes.github.io/visionmaster-guide/review.html) 可核对标准件与当前件 A/B、对照 VM 读数、预览偏心抓取点，并把记录带入验收表。
 - [客户交付文档](https://fish404-yes.github.io/visionmaster-guide/delivery.html) 可为截图加编号、箭头和框，保存或迁移项目包，带入验收记录，并检查缺项后导出 A4 PDF。
+  调机时可在「待整理截图」连续粘贴图片、留下随手记，再拖入空图文卡或新建卡。待整理内容和随手记随草稿及项目包保存。
   可以先套用六步双 Mark 模板，再一次导入多张截图。截图按文件名顺序填入无图的卡片，可以拖动左侧缩略图所在行排序。
   同一份草稿可导出培训版与验收版。培训版按相邻短卡合页，验收版附现场记录。编辑后自动保存到本浏览器，并恢复上次编辑的卡片。
 

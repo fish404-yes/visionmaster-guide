@@ -7,14 +7,15 @@
   <title>客户交付文档 · VisionMaster 实操手册</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css?v=nav-2">
-  <link rel="stylesheet" href="assets/delivery.css?v=delivery-5">
+  <link rel="stylesheet" href="assets/delivery.css?v=delivery-6">
   <link rel="stylesheet" href="assets/delivery-annotations.css">
   <link rel="stylesheet" href="assets/delivery-acceptance.css">
   <script src="assets/delivery-store.js" defer></script>
   <script src="assets/delivery-acceptance.js?v=delivery-4" defer></script>
   <script src="assets/delivery-annotations.js" defer></script>
-  <script src="assets/delivery-package.js?v=delivery-4" defer></script>
-  <script src="assets/delivery.js?v=delivery-4" defer></script>
+  <script src="assets/delivery-package.js?v=delivery-6" defer></script>
+  <script src="assets/delivery-capture.js?v=delivery-6" defer></script>
+  <script src="assets/delivery.js?v=delivery-6" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
@@ -29,6 +30,7 @@
     <div class="page-intro delivery-intro">
       <div><h1>客户交付文档</h1><p>粘贴 VM 截图，写上客户需要知道的动作和结果，再把交付稿存为 A4 PDF。</p></div>
       <div class="delivery-actions">
+        <button type="button" id="toggle-captures" class="button" aria-expanded="false" aria-controls="delivery-captures">待整理截图</button>
         <label class="delivery-mode" for="delivery-mode">PDF 用途
           <select id="delivery-mode">
             <option value="acceptance">项目验收版</option>
@@ -49,6 +51,42 @@
       <div class="delivery-actions"><button type="button" class="button button-primary" id="apply-transfer">带入当前草稿</button><button type="button" class="button" id="skip-transfer">关闭提示</button></div>
     </div>
     <div id="delivery-editor" class="delivery-layout">
+      <section class="delivery-card delivery-captures" id="delivery-captures" aria-labelledby="capture-heading" hidden>
+        <h2 id="capture-heading">待整理截图</h2>
+        <div id="capture-paste-target" class="delivery-drop capture-paste" tabindex="0" role="group" aria-label="粘贴待整理的截图">
+          <p class="delivery-note">点这里后按 <kbd>Ctrl+V</kbd>，也可以拖入图片。</p>
+          <button type="button" id="choose-capture-files" class="button">选择图片</button>
+          <input type="file" id="capture-files" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/tiff,image/heic,image/heif" multiple hidden>
+        </div>
+        <p id="capture-instructions" class="delivery-note" hidden>拖动缩略图到文档卡片，或点「放入卡片」。</p>
+        <ul id="capture-list" class="capture-list" aria-label="待整理的图片和随手记"></ul>
+        <template id="capture-item-template">
+          <li class="capture-item">
+            <div class="capture-item-content">
+              <div class="capture-thumbnail" draggable="true" title="拖到文档卡片"><img draggable="false" alt=""></div>
+              <textarea rows="2" maxlength="180" placeholder="随手记一句"></textarea>
+            </div>
+            <div class="delivery-actions">
+              <button type="button" class="button capture-place">放入卡片</button>
+              <button type="button" class="button capture-remove">移除</button>
+            </div>
+          </li>
+        </template>
+        <dialog id="capture-destination" class="capture-destination" aria-labelledby="capture-destination-title">
+          <form method="dialog">
+            <h2 id="capture-destination-title">放入图文卡</h2>
+            <img class="capture-preview" alt="待放入卡片的截图">
+            <label for="capture-card-picker">选择卡片
+              <select id="capture-card-picker"></select>
+            </label>
+            <div class="delivery-actions">
+              <button type="submit" value="cancel" class="button">取消</button>
+              <button type="submit" value="place" class="button button-primary">放入</button>
+            </div>
+            <p id="capture-assignment-error" class="delivery-status is-error" role="status"></p>
+          </form>
+        </dialog>
+      </section>
       <aside class="delivery-card delivery-sidebar" aria-label="项目与图文卡">
         <h2>项目草稿</h2>
         <label for="draft-picker">本浏览器已保存的项目</label>
@@ -64,14 +102,14 @@
         </div>
         <h2 class="delivery-subheading">文档内容</h2>
         <button type="button" id="add-outline" class="button">套用双 Mark 模板</button>
+        <div role="navigation" aria-label="选择文档内容" id="delivery-outline"></div>
+        <button type="button" id="add-step" class="button button-primary">添加图文卡</button>
         <div id="delivery-batch" class="delivery-drop delivery-batch">
           <input type="file" id="delivery-images" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/tiff,image/heic,image/heif" aria-label="选择多张流程截图" multiple hidden>
           <button type="button" id="choose-images" class="button">批量导入截图</button>
           <p class="delivery-note">也可把多张截图拖到这里，按文件名顺序导入。</p>
           <label class="delivery-batch-option"><input type="checkbox" id="fill-empty-steps" checked> 优先填入无图的卡片</label>
         </div>
-        <div role="navigation" aria-label="选择文档内容" id="delivery-outline"></div>
-        <button type="button" id="add-step" class="button button-primary">添加图文卡</button>
       </aside>
       <section class="delivery-card delivery-work" id="delivery-work" aria-label="编辑文档"></section>
     </div>

@@ -59,10 +59,21 @@
     return new Error("项目包超过 96 MiB。可换用更小的截图后重试。");
   }
 
-  function toBase64(image, number) {
+  function stepText(step, label) {
+    const fields = copyText(step, stepFields, `${label}的说明格式有误。`);
+    if (step.trainingFullPage !== undefined && typeof step.trainingFullPage !== "boolean") {
+      throw new Error(`${label}的版式设置有误。`);
+    }
+    if (step.captureNote !== undefined) {
+      Object.assign(fields, copyText(step, { captureNote: 180 }, `${label}的随手记格式有误。`));
+    }
+    return { ...fields, trainingFullPage: step.trainingFullPage };
+  }
+
+  function toBase64(image, label) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      const failed = () => reject(new Error(`第 ${number} 张图文卡的截图无法读取。`));
+      const failed = () => reject(new Error(`${label}的截图无法读取。`));
       reader.onerror = failed;
       reader.onabort = failed;
       reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(",") + 1));
@@ -70,9 +81,17 @@
     });
   }
 
-  async function decodeImage(image, number) {
+  async function packImage(image, label) {
+    if (!image) return null;
+    if (!(image instanceof Blob) || !image.size || !imageType.test(image.type)) {
+      throw new Error(`${label}的截图无法导出。`);
+    }
+    return { type: image.type, base64: await toBase64(image, label) };
+  }
+
+  async function decodeImage(image, label) {
     if (image === null) return null;
-    const malformed = `第 ${number} 张图文卡的截图数据格式有误。`;
+    const malformed = `${label}的截图数据格式有误。`;
     if (!isRecord(image) || typeof image.type !== "string" || !imageType.test(image.type) ||
       typeof image.base64 !== "string" || !image.base64 || image.base64.length % 4 !== 0 ||
       !/^[A-Za-z0-9+/]*={0,2}$/.test(image.base64)) {
@@ -95,7 +114,7 @@
       await candidate.decode();
       return blob;
     } catch {
-      throw new Error(`第 ${number} 张图文卡的截图已损坏，或当前浏览器无法打开。`);
+      throw new Error(`${label}的截图已损坏，或当前浏览器无法打开。`);
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -116,19 +135,27 @@
     const body = payload.document;
     const project = copyText(body, projectFields, "项目包里的项目资料格式有误。");
     if (!Array.isArray(body.steps)) throw new Error("项目包里的图文卡列表格式有误。");
+    const pending = body.captures === undefined ? [] : body.captures;
+    if (!Array.isArray(pending)) throw new Error("项目包里的待整理截图列表格式有误。");
     const acceptance = acceptanceOf(body.acceptance);
     const steps = [];
     for (const [index, item] of body.steps.entries()) {
       const number = index + 1;
-      const fields = copyText(item, stepFields, `第 ${number} 张图文卡的说明格式有误。`);
-      if (item.trainingFullPage !== undefined && typeof item.trainingFullPage !== "boolean") {
-        throw new Error(`第 ${number} 张图文卡的版式设置有误。`);
-      }
+      const label = `第 ${number} 张图文卡`;
+      const fields = stepText(item, label);
       const annotations = annotationsOf(item.annotations, number, item.image);
-      const image = await decodeImage(item.image, number);
-      steps.push({ id: crypto.randomUUID(), ...fields, image, annotations, trainingFullPage: item.trainingFullPage });
+      const image = await decodeImage(item.image, label);
+      steps.push({ id: crypto.randomUUID(), ...fields, image, annotations });
     }
-    return { ...project, steps, acceptance };
+    const captures = [];
+    for (const [index, item] of pending.entries()) {
+      const label = `第 ${index + 1} 张待整理截图`;
+      const fields = copyText(item, { note: 180 }, `${label}的随手记格式有误。`);
+      const image = await decodeImage(item.image, label);
+      if (!image) throw new Error(`${label}缺少图片。`);
+      captures.push({ id: crypto.randomUUID(), ...fields, image });
+    }
+    return { ...project, steps, captures, acceptance };
   }
 
   function packageName(project) {
@@ -141,24 +168,28 @@
     const snapshot = structuredClone(draft);
     const project = copyText(snapshot, projectFields, "请检查项目资料后再导出项目包。");
     const acceptance = acceptanceOf(snapshot.acceptance);
-    const imageBytes = snapshot.steps.reduce((total, step) => total + 4 * Math.ceil((step.image?.size || 0) / 3), 0);
+    const pending = snapshot.captures ?? [];
+    const imageBytes = [...snapshot.steps, ...pending].reduce((total, entry) => total + 4 * Math.ceil((entry.image?.size || 0) / 3), 0);
     if (imageBytes > maxBytes) throw fileTooLarge();
 
     const steps = [];
     for (const [index, step] of snapshot.steps.entries()) {
       const number = index + 1;
-      const fields = copyText(step, stepFields, `第 ${number} 张图文卡的说明格式有误。`);
+      const label = `第 ${number} 张图文卡`;
+      const fields = stepText(step, label);
       const annotations = annotationsOf(step.annotations, number, step.image);
-      let image = null;
-      if (step.image) {
-        if (!(step.image instanceof Blob) || !step.image.size || !imageType.test(step.image.type)) {
-          throw new Error(`第 ${number} 张图文卡的截图无法导出。`);
-        }
-        image = { type: step.image.type, base64: await toBase64(step.image, number) };
-      }
-      steps.push({ ...fields, image, annotations, trainingFullPage: step.trainingFullPage });
+      const image = await packImage(step.image, label);
+      steps.push({ ...fields, image, annotations });
     }
-    const data = { format, version: schemaVersion, document: { ...project, steps, acceptance } };
+    const captures = [];
+    for (const [index, item] of pending.entries()) {
+      const label = `第 ${index + 1} 张待整理截图`;
+      const fields = copyText(item, { note: 180 }, `${label}的随手记格式有误。`);
+      const image = await packImage(item.image, label);
+      if (!image) throw new Error(`${label}缺少图片。`);
+      captures.push({ ...fields, image });
+    }
+    const data = { format, version: schemaVersion, document: { ...project, steps, captures, acceptance } };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     if (blob.size > maxBytes) throw fileTooLarge();
 

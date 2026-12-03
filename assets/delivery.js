@@ -31,6 +31,7 @@
   const imageTypes = /^image\/(png|jpeg|webp|gif|bmp|x-ms-bmp|avif|tiff|heic|heif)$/i;
   const imageNameOrder = new Intl.Collator("zh-CN", { numeric: true });
   const batchKey = Symbol("batch images");
+  const captureKey = Symbol("captured images");
   const editor = $("#delivery-editor");
   const workspace = $("#delivery-work");
   const preview = $("#delivery-preview");
@@ -57,6 +58,18 @@
   let printDirty = true;
   let transfer;
   let draggedStepId;
+  const capturePanel = window.VM_DELIVERY_CAPTURE.mount({
+    urlFor,
+    collect: collectImages,
+    editNote(entry, note) {
+      entry.note = note;
+      changed();
+    },
+    remove: removeCapture,
+    place: placeCapture,
+    destinations: captureDestinations,
+    onError: message => status(message, true),
+  });
 
   function newStep(title = "", purpose = "", success = "", failure = "") {
     return { id: crypto.randomUUID(), title, purpose, success, failure, image: null, annotations: [] };
@@ -66,7 +79,7 @@
     return {
       id: crypto.randomUUID(), revision: 0, updated: 0,
       project: "", station: "", solution: "", version: "", scope: "",
-      steps: [newStep(starterTitle)], acceptance: checks.empty(),
+      steps: [newStep(starterTitle)], captures: [], acceptance: checks.empty(),
     };
   }
 
@@ -126,7 +139,7 @@
   }
 
   function releaseUnusedImages() {
-    const activeImages = new Set(draft.steps.map(step => step.image));
+    const activeImages = new Set([...draft.steps, ...draft.captures].map(entry => entry.image));
     for (const [image, url] of imageUrls) {
       if (activeImages.has(image)) continue;
       URL.revokeObjectURL(url);
@@ -146,12 +159,15 @@
   function selectDraft(next, section = "cover") {
     clearTimeout(saveTimer);
     draft = structuredClone(next);
+    draft.captures ??= [];
     for (const step of draft.steps) step.annotations ??= [];
     edits = 0;
     lastSave = 0;
     printDirty = true;
     active = ["cover", "acceptance", "preflight"].includes(section) || draft.steps.some(step => step.id === section) ? section : "cover";
     showDraftOptions();
+    capturePanel.render(draft.captures);
+    if (draft.captures.length) capturePanel.setOpen(true);
     showEditor();
     releaseUnusedImages();
     status(draft.updated ? "已打开本地草稿" : "已新建项目");
@@ -198,7 +214,7 @@
     await finishImages();
     if (busy) return false;
     if (edits !== lastSave) {
-      if (!await saveDraft() || edits !== lastSave) return false;
+      if (!await saveDraft() || edits !== lastSave || pendingImages.size) return false;
     }
     selectDraft(next);
     return true;
@@ -233,6 +249,7 @@
         }
         button.append(thumb);
         row.dataset.step = id;
+        row.dataset.captureStep = id;
         row.draggable = true;
         const grip = element("span", "⠿", "delivery-outline-grip");
         grip.setAttribute("aria-hidden", "true");
@@ -300,6 +317,76 @@
     }
   }
 
+  function collectImages(files, pasteOrigin) {
+    const images = [...files];
+    if (!images.length) return;
+    capturePanel.setOpen(true);
+    const previous = pendingImages.get(captureKey)?.wait;
+    const job = { wait: null };
+    pendingImages.set(captureKey, job);
+    // 连续粘贴时按接收顺序入列，保存会等同一批截图读完。
+    job.wait = Promise.resolve(previous).then(() => appendCaptures(images, pasteOrigin)).catch(() => {
+      status("收图遇到问题，请核对待整理列表后重试。", true);
+    }).finally(() => {
+      if (pendingImages.get(captureKey) === job) pendingImages.delete(captureKey);
+    });
+  }
+
+  async function appendCaptures(files, pasteOrigin) {
+    const additions = [];
+    for (const file of files) {
+      try {
+        if (!imageTypes.test(file.type)) continue;
+        await verifyImage(file);
+        additions.push({ id: crypto.randomUUID(), image: file, note: "" });
+      } catch {
+        // 继续收集同一批里可读取的图片。
+      }
+    }
+    if (additions.length) {
+      draft.captures.push(...additions);
+      changed();
+      capturePanel.render(draft.captures, pasteOrigin);
+    }
+    const rejected = files.length - additions.length;
+    status(`已收集 ${additions.length} 张截图。${rejected ? `${rejected} 张无法读取，请换用 PNG 或 JPEG。` : ""}`, rejected > 0);
+  }
+
+  function removeCapture(entry) {
+    draft.captures = draft.captures.filter(capture => capture !== entry);
+    changed();
+    capturePanel.render(draft.captures);
+    releaseUnusedImages();
+  }
+
+  function captureDestinations() {
+    const options = draft.steps.flatMap((step, index) => step.image || pendingImages.has(step) ? [] :
+      [{ id: step.id, label: outlineLabel(step, index) }]);
+    return { options, active };
+  }
+
+  function placeCapture(captureId, stepId) {
+    const index = draft.captures.findIndex(entry => entry.id === captureId);
+    if (index === -1) return "这张截图已经整理，请从列表重新选择。";
+    let step = draft.steps.find(entry => entry.id === stepId);
+    if (stepId && (!step || step.image || pendingImages.has(step))) {
+      return "请选择无截图的图文卡，或用「放入卡片」新建一张。";
+    }
+    if (!step) {
+      step = newStep();
+      draft.steps.push(step);
+    }
+    const [entry] = draft.captures.splice(index, 1);
+    step.image = entry.image;
+    step.captureNote = entry.note;
+    active = step.id;
+    changed();
+    capturePanel.render(draft.captures);
+    showEditor();
+    status(`已将截图放入「${step.title.trim() || "新图文卡"}」。`);
+    return "";
+  }
+
   async function decodeImage(step, file, job) {
     try {
       await verifyImage(file);
@@ -322,7 +409,7 @@
   function untouchedStarter() {
     const [step] = draft.steps;
     return draft.steps.length === 1 && step.title === starterTitle && !step.image &&
-      !pendingImages.has(step) && notes.every(([field]) => !step[field].trim());
+      !pendingImages.has(step) && !step.captureNote?.trim() && notes.every(([field]) => !step[field].trim());
   }
 
   function importImages(files) {
@@ -401,10 +488,11 @@
     if (step.image) {
       drop.append(annotations.editor(urlFor(step.image), step, changed));
       controls.append(button("移除截图", () => {
-        if (step.annotations.length && !window.confirm("移除这张截图和图上的标注？")) return;
+        if ((step.annotations.length || step.captureNote) && !window.confirm("移除这张截图、随手记和标注？")) return;
         pendingImages.delete(step);
         step.image = null;
         step.annotations = [];
+        delete step.captureNote;
         changed();
         renderWorkspace();
         renderOutline();
@@ -414,11 +502,16 @@
       drop.append(element("p", "在此粘贴剪贴板截图、拖入图片或选择本地文件。", "delivery-note"));
     }
     drop.append(input, controls);
-    drop.addEventListener("dragover", event => { event.preventDefault(); drop.dataset.drag = "true"; });
+    drop.addEventListener("dragover", event => {
+      if (!event.dataTransfer.types.includes("Files")) return;
+      event.preventDefault();
+      drop.dataset.drag = "true";
+    });
     drop.addEventListener("dragleave", event => {
       if (!drop.contains(event.relatedTarget)) delete drop.dataset.drag;
     });
     drop.addEventListener("drop", event => {
+      if (!event.dataTransfer.files.length) return;
       event.preventDefault();
       delete drop.dataset.drag;
       const files = event.dataTransfer.files;
@@ -433,6 +526,7 @@
   }
 
   function renderStepEditor(step) {
+    workspace.dataset.captureStep = step.id;
     const index = draft.steps.indexOf(step);
     const header = element("div", "", "delivery-step-head");
     const actions = element("div", "", "delivery-actions");
@@ -461,7 +555,13 @@
       changed();
     });
     layout.append(fullPage, " 培训版中单独一页");
-    workspace.append(header, title, imageEditor(step), fields, layout);
+    workspace.append(header, title, imageEditor(step));
+    if (step.captureNote !== undefined) {
+      const scratch = element("div", "", "delivery-fields delivery-capture-note");
+      editable(scratch, step, "captureNote", "随手记（仅草稿）", 180, { wide: true, multiline: true });
+      workspace.append(scratch);
+    }
+    workspace.append(fields, layout);
   }
 
   function moveStep(from, to) {
@@ -474,6 +574,7 @@
 
   function renderWorkspace() {
     workspace.replaceChildren();
+    delete workspace.dataset.captureStep;
     if (active === "cover") {
       renderCoverEditor();
     } else if (active === "acceptance") {
@@ -573,6 +674,7 @@
     if (previewing) renderDocument();
     preview.hidden = !previewing;
     editor.hidden = previewing;
+    capturePanel.showToggle(!previewing);
     const control = $("#toggle-preview");
     control.textContent = previewing ? "返回编辑" : "预览文档";
     control.setAttribute("aria-pressed", String(previewing));
@@ -766,6 +868,8 @@
     delete batchZone.dataset.drag;
     importImages(event.dataTransfer.files);
   });
+  capturePanel.wireTargets(outline);
+  capturePanel.wireTargets(workspace);
   outline.addEventListener("click", event => {
     const section = event.target.closest("[data-section]");
     if (!section) return;
@@ -829,12 +933,16 @@
     status("已加入 6 步双 Mark 模板。请添加现场截图并核对说明。");
   });
   document.addEventListener("paste", event => {
-    if (previewing) return;
+    if (previewing || !event.clipboardData) return;
+    const images = [...event.clipboardData.items]
+      .filter(item => item.kind === "file" && item.type.startsWith("image/"))
+      .map(item => item.getAsFile()).filter(Boolean);
+    if (!images.length) return;
     const step = draft.steps.find(entry => entry.id === active);
-    const image = [...event.clipboardData.items].find(item => item.kind === "file" && item.type.startsWith("image/"));
-    if (!step || !image) return;
     event.preventDefault();
-    useImage(step, image.getAsFile());
+    if (capturePanel.handlesPaste(event.target)) collectImages(images, document.activeElement);
+    else if (!step) collectImages(images);
+    else useImage(step, images[0]);
   });
   $("#apply-transfer").addEventListener("click", () => {
     if (!transfer) return;
