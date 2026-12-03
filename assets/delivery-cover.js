@@ -6,6 +6,7 @@
     ["check", "正常时看哪里"],
     ["alarm", "报警后怎么处理"],
   ];
+  const coverEntries = 14;
 
   function emptyGuide() {
     return { enabled: false, start: "", check: "", alarm: "" };
@@ -69,8 +70,7 @@
     const list = element("ul", "", "delivery-guide-links");
     for (const [question, location] of links) {
       const item = element("li");
-      const entry = element(interactive ? "a" : "span", "", "delivery-guide-link");
-      if (interactive) entry.href = "#" + location.anchor;
+      const entry = chapterLink(location, interactive, "delivery-guide-link");
       entry.append(element("strong", question), element("span", location.title, "delivery-guide-target"),
         element("span", `第 ${location.page} 页`, "delivery-guide-page"));
       item.append(entry);
@@ -80,19 +80,59 @@
     return section;
   }
 
+  function chapterLink(location, interactive, className) {
+    const link = element(interactive ? "a" : "span", "", className);
+    if (interactive) link.href = "#" + location.anchor;
+    link.title = location.title;
+    return link;
+  }
+
+  function chapterIndex(layout, interactive) {
+    const locations = [...layout.locations.values()];
+    if (layout.acceptanceLocation) locations.push(layout.acceptanceLocation);
+    if (!locations.length) return null;
+
+    const section = element("section", "", "delivery-cover-contents");
+    const list = element("ul", "", "delivery-contents-list");
+    for (const location of locations.slice(0, coverEntries)) {
+      const item = element("li");
+      const link = chapterLink(location, interactive, "delivery-contents-link");
+      link.setAttribute("aria-label", `${location.title}，第 ${location.page} 页`);
+      link.append(element("span", location.title, "delivery-contents-title"),
+        element("span", String(location.page), "delivery-contents-page"));
+      item.append(link);
+      list.append(item);
+    }
+    section.append(element("h3", "文档目录"), list);
+    const next = locations[coverEntries];
+    if (next) {
+      const more = chapterLink(next, interactive, "delivery-contents-more");
+      more.textContent = `其余 ${locations.length - coverEntries} 项从第 ${next.page} 页起`;
+      section.append(more);
+    }
+    return section;
+  }
+
+  function coverMetadata(draft) {
+    const list = element("dl", "", "delivery-cover-metadata");
+    for (const [key, value] of [
+      ["项目", draft.project], ["版本", draft.version], ["VM 方案", draft.solution],
+    ]) {
+      const item = element("div");
+      item.append(element("dt", key), element("dd", readable(value) || "待填写"));
+      list.append(item);
+    }
+    return list;
+  }
+
   function paper(draft, layout, { mode, incomplete, miniature = false }) {
     const sheet = element("article", "", "delivery-sheet delivery-cover-sheet");
     const hero = element("header", "", "delivery-cover-hero");
-    const identity = element("p", [
-      draft.project.trim() ? "项目 " + readable(draft.project) : "项目名称待填写",
-      readable(draft.version) || "版本待填写",
-      mode,
-    ].join(" · "), "delivery-cover-identity");
+    const identity = element("p", mode, "delivery-cover-identity");
     if (incomplete) identity.append(" · ", element("span", "待补充稿", "delivery-cover-draft"));
     hero.append(identity, element("p", readable(draft.station) || "工位待填写", "delivery-cover-name"),
-      element("h2", layout.training ? "客户培训手册" : "视觉操作与验收说明"),
-      element("p", "VM 方案 " + (readable(draft.solution) || "待填写"), "delivery-cover-solution"));
-    sheet.append(hero);
+      element("h2", layout.training ? "客户培训手册" : "视觉操作与验收说明"));
+    sheet.append(hero, coverMetadata(draft));
     if (draft.scope.trim()) {
       const scope = element("section", "", "delivery-cover-scope");
       scope.append(element("h3", "交付范围"), element("p", readable(draft.scope)));
@@ -100,6 +140,8 @@
     }
     const index = readingIndex(draft.guide, layout, !miniature);
     if (index) sheet.append(index);
+    const chapters = chapterIndex(layout, !miniature);
+    if (chapters) sheet.append(chapters);
     sheet.append(element("p", `第 1 页 / 共 ${layout.count} 页`, "delivery-doc-footer"));
     return sheet;
   }
