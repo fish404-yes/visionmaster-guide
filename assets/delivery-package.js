@@ -10,6 +10,7 @@
   const pointKeys = ["x1", "y1", "x2", "y2"];
   const projectFields = { project: 60, station: 46, solution: 60, version: 40, scope: 260 };
   const stepFields = { title: 54, purpose: 180, success: 180, failure: 180 };
+  const guideFields = ["start", "check", "alarm"];
 
   function isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -133,6 +134,31 @@
     }
   }
 
+  function unpackGuide(guide, steps) {
+    if (guide === undefined) return undefined;
+    if (!isRecord(guide) || typeof guide.enabled !== "boolean") {
+      throw new Error("项目包里的首页阅读指引格式有误。");
+    }
+    const targets = {};
+    for (const field of guideFields) {
+      const index = guide[field];
+      if (index !== null && (!Number.isInteger(index) || !steps[index])) {
+        throw new Error("项目包里的阅读指引引用了缺失的图文卡。");
+      }
+      targets[field] = index === null ? "" : steps[index].id;
+    }
+    return { enabled: guide.enabled, ...targets };
+  }
+
+  function packGuide(guide, steps) {
+    if (!guide) return undefined;
+    const targets = Object.fromEntries(guideFields.map(field => {
+      const index = steps.findIndex(step => step.id === guide[field]);
+      return [field, index === -1 ? null : index];
+    }));
+    return { enabled: guide.enabled, ...targets };
+  }
+
   async function read(file) {
     if (!(file instanceof Blob) || file.size === 0) throw new Error("请选择有效的 VM 项目包。");
     if (file.size > maxBytes) throw fileTooLarge();
@@ -169,7 +195,7 @@
       if (!image) throw new Error(`${label}缺少图片。`);
       captures.push({ id: crypto.randomUUID(), ...fields, image });
     }
-    return { ...project, steps, captures, acceptance };
+    return { ...project, steps, captures, acceptance, guide: unpackGuide(body.guide, steps) };
   }
 
   function packageName(project) {
@@ -205,7 +231,8 @@
       if (!image) throw new Error(`${label}缺少图片。`);
       captures.push({ ...fields, image });
     }
-    const data = { format, version: schemaVersion, document: { ...project, steps, captures, acceptance } };
+    const guide = packGuide(snapshot.guide, snapshot.steps);
+    const data = { format, version: schemaVersion, document: { ...project, steps, captures, acceptance, guide } };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     if (blob.size > maxBytes) throw fileTooLarge();
 

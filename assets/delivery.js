@@ -5,6 +5,7 @@
   const storage = window.VM_DELIVERY_STORE;
   const annotations = window.VM_DELIVERY_ANNOTATIONS;
   const packages = window.VM_DELIVERY_PACKAGE;
+  const covers = window.VM_DELIVERY_COVER;
   const $ = selector => document.querySelector(selector);
   const metadata = [
     ["project", "项目名称", 60], ["station", "工位", 45],
@@ -79,7 +80,7 @@
     return {
       id: crypto.randomUUID(), revision: 0, updated: 0,
       project: "", station: "", solution: "", version: "", scope: "",
-      steps: [newStep(starterTitle)], captures: [], acceptance: checks.empty(),
+      steps: [newStep(starterTitle)], captures: [], acceptance: checks.empty(), guide: covers.emptyGuide(),
     };
   }
 
@@ -100,6 +101,7 @@
     printDirty = true;
     saveStatus("有改动，待保存");
     scheduleSave();
+    if (active === "cover") refreshCoverPreview();
   }
 
   function saveStatus(message, error = false) {
@@ -163,6 +165,7 @@
     clearTimeout(saveTimer);
     draft = structuredClone(next);
     draft.captures ??= [];
+    draft.guide ??= covers.emptyGuide();
     for (const step of draft.steps) {
       step.annotations ??= [];
       if (step.comparison) step.comparison.annotations ??= [];
@@ -274,6 +277,7 @@
     input.name = name;
     input.maxLength = length;
     input.value = owner[name];
+    if (options.placeholder) input.placeholder = options.placeholder;
     if (options.multiline) input.rows = options.rows || 2;
     input.addEventListener("input", () => {
       owner[name] = input.value;
@@ -288,10 +292,33 @@
   }
 
   function renderCoverEditor() {
+    const layout = element("div", "", "delivery-cover-editor");
+    const details = element("div", "", "delivery-cover-edit-fields");
     const fields = element("div", "", "delivery-fields");
     for (const [name, label, length] of metadata) editable(fields, draft, name, label, length);
-    editable(fields, draft, "scope", "交付范围或工位说明", 260, { wide: true, multiline: true });
-    workspace.append(element("h2", "项目资料"), fields);
+    editable(fields, draft, "scope", "交付范围或工位说明", 260, {
+      wide: true, multiline: true, rows: 3, placeholder: "如开机确认、对位结果核查和报警处理",
+    });
+    details.append(element("h2", "项目资料"), fields, covers.guideEditor(draft.guide, draft.steps, changed));
+
+    const aside = element("section", "", "delivery-cover-preview");
+    const miniature = element("div");
+    miniature.id = "delivery-cover-mini";
+    const next = draft.steps.find(step => step.title.trim() === starterTitle) ?? draft.steps[0];
+    const action = button(next ? `继续编辑「${next.title.trim() || "首张图文卡"}」` : "添加图文卡", () => {
+      if (!next) {
+        $("#add-step").click();
+        return;
+      }
+      active = next.id;
+      showEditor();
+      workspace.querySelector("[name=title]").focus();
+    });
+    action.classList.add("delivery-cover-next");
+    aside.append(element("h2", "A4 首页预览"), miniature, action);
+    layout.append(details, aside);
+    workspace.append(layout);
+    refreshCoverPreview();
   }
 
   function button(label, action, disabled = false) {
@@ -664,13 +691,6 @@
     return list;
   }
 
-  function coverContent() {
-    const body = element("div");
-    body.append(definitionList(metadata.map(([name, label]) => [label, draft[name]]), "delivery-cover-fields"));
-    if (draft.scope.trim()) body.append(definitionList([["交付范围", draft.scope]], "delivery-blocks"));
-    return body;
-  }
-
   function printPicture(picture, label, alt = label) {
     return picture.image ? annotations.figure(urlFor(picture.image), alt, picture.annotations) :
       element("p", label + "待补充", "delivery-image-missing");
@@ -696,20 +716,45 @@
       notes.reduce((length, [field]) => length + step[field].trim().length, 0) <= 160;
   }
 
-  function documentPages(training) {
-    const pages = [[{ title: training ? "客户培训手册" : "项目交付与操作说明", body: coverContent() }]];
+  function documentLayout() {
+    const training = pdfMode.value === "training";
+    const pages = [];
     for (const [index, step] of draft.steps.entries()) {
       const compact = training && compactTrainingStep(step);
-      const card = { title: outlineLabel(step, index), body: stepContent(step), compact };
+      const card = { step, title: outlineLabel(step, index), anchor: "delivery-step-" + step.id, compact };
       const lastPage = pages.at(-1);
-      if (compact && lastPage.length === 1 && lastPage[0].compact) {
+      if (compact && lastPage?.length === 1 && lastPage[0].compact) {
         lastPage.push(card);
       } else {
         pages.push([card]);
       }
     }
-    if (!training) pages.push(...checks.pages(draft.acceptance).map(page => [page]));
-    return pages;
+    const locations = new Map();
+    pages.forEach((page, index) => {
+      for (const card of page) {
+        locations.set(card.step.id, {
+          title: card.step.title.trim() || "未命名图文卡", anchor: card.anchor, page: index + 2,
+        });
+      }
+    });
+    const appendix = training ? [] : checks.pages(draft.acceptance);
+    const firstAcceptance = appendix.findIndex(page => page.title.startsWith("工位验收记录"));
+    let acceptanceLocation;
+    if (firstAcceptance !== -1) {
+      const anchor = "delivery-acceptance-record";
+      appendix[firstAcceptance].anchor = anchor;
+      acceptanceLocation = { title: "工位验收记录", anchor, page: pages.length + firstAcceptance + 2 };
+    }
+    for (const page of appendix) pages.push([page]);
+    return { training, pages, locations, acceptanceLocation, count: pages.length + 1 };
+  }
+
+  function refreshCoverPreview() {
+    const host = $("#delivery-cover-mini");
+    if (!host) return;
+    host.replaceChildren(covers.paper(draft, documentLayout(), {
+      mode: modeLabel(), incomplete: documentIssues().length > 0, miniature: true,
+    }));
   }
 
   function modeLabel() {
@@ -718,18 +763,22 @@
 
   function renderDocument() {
     if (!printDirty) return;
-    const pages = documentPages(pdfMode.value === "training");
+    const layout = documentLayout();
     const projectTitle = draft.project.trim() || "VM 项目交付";
-    const banner = [projectTitle, modeLabel(), documentIssues().length ? "待补充稿" : ""].filter(Boolean).join(" · ");
-    preview.replaceChildren(...pages.map((page, index) => {
+    const incomplete = documentIssues().length > 0;
+    const mode = modeLabel();
+    const banner = [projectTitle, mode, incomplete ? "待补充稿" : ""].filter(Boolean).join(" · ");
+    const cover = covers.paper(draft, layout, { mode, incomplete });
+    preview.replaceChildren(cover, ...layout.pages.map((page, index) => {
       const sheet = element("article", "", "delivery-sheet");
       sheet.append(element("p", banner, "delivery-headband"));
       for (const card of page) {
         const section = element("section", "", page.length > 1 ? "delivery-compact-step" : "");
-        section.append(element("h2", card.title), card.body);
+        if (card.anchor) section.id = card.anchor;
+        section.append(element("h2", card.title), card.step ? stepContent(card.step) : card.body);
         sheet.append(section);
       }
-      sheet.append(element("p", [draft.station.trim(), draft.version.trim(), `第 ${index + 1} 页 / 共 ${pages.length} 页`].filter(Boolean).join(" · "), "delivery-doc-footer"));
+      sheet.append(element("p", [draft.station.trim(), draft.version.trim(), `第 ${index + 2} 页 / 共 ${layout.count} 页`].filter(Boolean).join(" · "), "delivery-doc-footer"));
       return sheet;
     }));
     printDirty = false;
@@ -913,6 +962,7 @@
     printDirty = true;
     if (previewing) renderDocument();
     else if (active === "preflight") renderWorkspace();
+    else if (active === "cover") refreshCoverPreview();
   });
   $("#export-project").addEventListener("click", exportPackage);
   $("#import-project").addEventListener("click", () => $("#project-package-input").click());
