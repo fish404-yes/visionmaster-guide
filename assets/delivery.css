@@ -110,9 +110,7 @@
   mask-image: linear-gradient(145deg, transparent 42%, #000 100%);
 }
 .delivery-cover-hero { padding: 15px 20px; border-inline-start: 5px solid var(--doc-accent); background: #202728; color: #fffcf4; }
-.delivery-cover-identity { font-size: 14px; font-weight: 650; color: #eda77e; }
-.delivery-cover-draft { color: #f4d6bf; }
-.delivery-cover-name { margin-top: 9px; font-size: clamp(24px,4.6vw,44px); font-weight: 750; line-height: 1.15; }
+.delivery-cover-name { font-size: clamp(24px,4.6vw,44px); font-weight: 750; line-height: 1.15; }
 .delivery-cover-hero h2 { margin: 6px 0 0; font-size: 23px; }
 .delivery-cover-photo { position: relative; height: 76mm; margin: -17px 0 0; background: #202728; overflow: hidden; }
 .delivery-cover-photo img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: center 68%; inset: 0; }
@@ -149,9 +147,8 @@ a.delivery-contents-link:hover .delivery-contents-title, a.delivery-contents-lin
 .delivery-cover-preview .delivery-cover-sheet { width: 100%; gap: 10px; padding: 13px; margin: 0; font-size: 12px; box-shadow: 0 3px 10px #34231a0d; }
 .delivery-cover-preview .delivery-cover-hero { padding: 7px 10px; border-inline-start-width: 3px; }
 .delivery-cover-preview .delivery-cover-photo { height: clamp(82px, 15vw, 130px); margin-top: -10px; }
-.delivery-cover-preview :is(.delivery-cover-identity, .delivery-cover-metadata) { font-size: 12px; }
-.delivery-cover-preview .delivery-cover-metadata { padding: 6px; gap: 6px; }
-.delivery-cover-preview .delivery-cover-name { margin-top: 5px; font-size: 25px; }
+.delivery-cover-preview .delivery-cover-metadata { font-size: 12px; padding: 6px; gap: 6px; }
+.delivery-cover-preview .delivery-cover-name { font-size: 25px; }
 .delivery-cover-preview .delivery-cover-hero h2 { font-size: 17px; }
 .delivery-cover-preview h3 { font-size: 14px; }
 .delivery-cover-preview .delivery-contents-list { column-gap: 10px; }
@@ -229,7 +226,7 @@ a.delivery-contents-link:hover .delivery-contents-title, a.delivery-contents-lin
   .delivery-compact-step h2 { font-size: 14pt; }
   .delivery-cover-sheet { min-height: 296mm; aspect-ratio: auto; gap: 4mm; }
   .delivery-cover-sheet::after { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .delivery-cover-hero { padding: 2mm 6mm; }
+  .delivery-cover-hero { padding: 4mm 6mm; }
   .delivery-cover-sheet.has-cover-photo { height: 296mm; }
   .has-cover-photo > :not(.delivery-cover-photo) { flex-shrink: 0; }
   .delivery-cover-photo { flex: 0 1 76mm; min-height: 19mm; margin-top: -4mm; }

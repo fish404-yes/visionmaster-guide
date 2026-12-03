@@ -125,12 +125,10 @@
     return list;
   }
 
-  function paper(draft, layout, { mode, incomplete, miniature = false, photo = null }) {
+  function paper(draft, layout, { miniature = false, photo = null }) {
     const sheet = element("article", "", "delivery-sheet delivery-cover-sheet");
     const hero = element("header", "", "delivery-cover-hero");
-    const identity = element("p", mode, "delivery-cover-identity");
-    if (incomplete) identity.append(" · ", element("span", "待补充稿", "delivery-cover-draft"));
-    hero.append(identity, element("p", readable(draft.station) || "工位待填写", "delivery-cover-name"),
+    hero.append(element("p", readable(draft.station) || "工位待填写", "delivery-cover-name"),
       element("h2", layout.training ? "客户培训手册" : "视觉操作与验收说明"));
     sheet.append(hero);
     if (photo) {

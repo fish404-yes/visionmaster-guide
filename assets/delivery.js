@@ -869,7 +869,7 @@
     const host = $("#delivery-cover-mini");
     if (!host) return;
     host.replaceChildren(covers.paper(draft, documentLayout(), {
-      mode: modeLabel(), incomplete: documentIssues().length > 0, miniature: true, photo: coverPhoto(),
+      miniature: true, photo: coverPhoto(),
     }));
   }
 
@@ -881,13 +881,10 @@
     if (!printDirty) return;
     const layout = documentLayout();
     const projectTitle = draft.project.trim() || "VM 项目交付";
-    const incomplete = documentIssues().length > 0;
-    const mode = modeLabel();
-    const banner = [projectTitle, mode, incomplete ? "待补充稿" : ""].filter(Boolean).join(" · ");
-    const cover = covers.paper(draft, layout, { mode, incomplete, photo: coverPhoto() });
+    const cover = covers.paper(draft, layout, { photo: coverPhoto() });
     preview.replaceChildren(cover, ...layout.pages.map((page, index) => {
       const sheet = element("article", "", "delivery-sheet");
-      sheet.append(element("p", banner, "delivery-headband"));
+      sheet.append(element("p", projectTitle, "delivery-headband"));
       for (const card of page) {
         const section = element("section", "", page.length > 1 ? "delivery-compact-step" : "");
         if (card.anchor) section.id = card.anchor;
@@ -921,7 +918,8 @@
       await finishImages();
       renderDocument();
       await Promise.all([...preview.querySelectorAll("img")].map(image => image.decode()));
-      document.title = [draft.project.trim() || "VM 项目", modeLabel()].join(" - ");
+      const subtitle = preview.querySelector(".delivery-cover-hero h2").textContent;
+      document.title = [draft.project.trim() || "VM 项目", subtitle].join(" - ");
       window.print();
     } catch {
       status("有截图尚未加载，请核对预览后重试。", true);
