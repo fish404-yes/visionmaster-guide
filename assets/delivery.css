@@ -76,14 +76,15 @@
   .delivery-fields { grid-template-columns: minmax(0,1fr); }
   .delivery-card { padding: 12px; }
 }
-@page { size: A4; margin: 14mm 15mm; }
+/* 在纸张内容内留白，避免浏览器在页边距里打印网址和日期。 */
+@page { size: A4; margin: 0; }
 @media print {
   html, body { background: white; display: block; }
   body > .skip-link, body > .site-header, body > .site-footer,
   .delivery-main > :not(#delivery-preview) { display: none !important; }
   .delivery-main { width: auto; max-width: none; margin: 0; padding: 0; }
   #delivery-preview { display: block !important; }
-  .delivery-sheet { width: auto; padding: 0; margin: 0; box-shadow: none; border: 0; break-after: page; font-size: 10.5pt; line-height: 1.5; }
+  .delivery-sheet { width: auto; padding: 14mm 15mm; margin: 0; box-shadow: none; border: 0; box-decoration-break: clone; break-after: page; font-size: 10.5pt; line-height: 1.5; }
   .delivery-sheet:last-child { break-after: auto; }
   .delivery-headband, .delivery-doc-footer { font-size: 9pt; }
   .delivery-doc-image, .delivery-blocks > div, .delivery-cover-fields > div { break-inside: avoid; }
