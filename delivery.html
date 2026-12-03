@@ -7,14 +7,14 @@
   <title>客户交付文档 · VisionMaster 实操手册</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css?v=nav-2">
-  <link rel="stylesheet" href="assets/delivery.css">
+  <link rel="stylesheet" href="assets/delivery.css?v=delivery-3">
   <link rel="stylesheet" href="assets/delivery-annotations.css">
   <link rel="stylesheet" href="assets/delivery-acceptance.css">
   <script src="assets/delivery-store.js" defer></script>
   <script src="assets/delivery-acceptance.js" defer></script>
   <script src="assets/delivery-annotations.js" defer></script>
   <script src="assets/delivery-package.js" defer></script>
-  <script src="assets/delivery.js" defer></script>
+  <script src="assets/delivery.js?v=delivery-3" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
@@ -54,9 +54,15 @@
           <input type="file" id="project-package-input" accept=".json,application/json" aria-label="选择项目包" hidden>
         </div>
         <h2 class="delivery-subheading">文档内容</h2>
+        <button type="button" id="add-outline" class="button">套用双 Mark 模板</button>
+        <div id="delivery-batch" class="delivery-drop delivery-batch">
+          <input type="file" id="delivery-images" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/tiff,image/heic,image/heif" aria-label="选择多张流程截图" multiple hidden>
+          <button type="button" id="choose-images" class="button">批量导入截图</button>
+          <p class="delivery-note">也可把多张截图拖到这里，按文件名顺序导入。</p>
+          <label class="delivery-batch-option"><input type="checkbox" id="fill-empty-steps" checked> 优先填入无图的卡片</label>
+        </div>
         <div role="navigation" aria-label="选择文档内容" id="delivery-outline"></div>
         <button type="button" id="add-step" class="button button-primary">添加图文卡</button>
-        <button type="button" id="add-outline" class="button">添加双 Mark 提纲</button>
       </aside>
       <section class="delivery-card delivery-work" id="delivery-work" aria-label="编辑文档"></section>
     </div>

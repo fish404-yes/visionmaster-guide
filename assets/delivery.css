@@ -21,9 +21,15 @@
 .delivery-sidebar .delivery-subheading { margin-top: 20px; }
 #delivery-outline { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
 .delivery-outline-row { display: flex; min-width: 0; gap: 6px; }
-.delivery-outline-row button { min-width: 0; flex: 1; padding: 6px 8px; overflow-wrap: anywhere; text-align: left; line-height: 1.5; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.delivery-outline-row button { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; padding: 6px 8px; overflow-wrap: anywhere; text-align: left; line-height: 1.5; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
 .delivery-outline-row button[aria-current="page"] { color: var(--blue-dark); border-color: #c9d9f4; background: #eef4ff; font-weight: 700; }
 .delivery-outline-row button:hover { border-color: #aabde0; }
+.delivery-outline-label { min-width: 0; }
+.delivery-outline-thumb { flex: 0 0 36px; height: 27px; border: 1px solid var(--line); border-radius: 4px; background: #f5f8fe; overflow: hidden; }
+.delivery-outline-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.delivery-outline-grip { display: grid; place-content: center; padding: 0 4px; color: var(--muted); font-size: 17px; cursor: grab; }
+.delivery-outline-row[data-drop-edge="before"] { box-shadow: 0 -2px var(--blue); }
+.delivery-outline-row[data-drop-edge="after"] { box-shadow: 0 2px var(--blue); }
 .delivery-sidebar > button { width: 100%; margin-top: 6px; }
 .delivery-card .delivery-note { font-size: 14px; color: var(--muted); margin: 8px 0; }
 .delivery-drop { margin: 12px 0; min-height: 120px; border: 1px dashed #95afd6; border-radius: 9px; background: #f5f8fe; padding: 12px; }
@@ -31,6 +37,10 @@
 .delivery-drop[data-drag="true"] { background: #e4efff; border-color: var(--blue); }
 .delivery-drop img { display: block; width: 100%; max-height: 360px; object-fit: contain; margin: 8px 0; }
 .delivery-drop .delivery-actions { margin-top: 7px; }
+.delivery-batch { min-height: 0; margin: 8px 0 12px; }
+.delivery-batch > button { width: 100%; }
+.delivery-batch-option { display: flex; align-items: start; gap: 4px; }
+.delivery-batch-option input { margin-top: 4px; accent-color: var(--blue); }
 .delivery-step-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: start; }
 .delivery-step-head h2 { margin-top: 4px; }
 .delivery-issue-list { margin: 10px 0; display: grid; gap: 5px; padding: 0; list-style: none; }
