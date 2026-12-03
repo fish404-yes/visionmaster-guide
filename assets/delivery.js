@@ -36,6 +36,9 @@
   const preview = $("#delivery-preview");
   const picker = $("#draft-picker");
   const notice = $("#delivery-status");
+  const saveNotice = $("#delivery-save-status");
+  const pdfMode = $("#delivery-mode");
+  const positionKey = "vm-guide-delivery-position";
   const outline = $("#delivery-outline");
   const batchZone = $("#delivery-batch");
   const chooseImages = $("#choose-images");
@@ -47,6 +50,7 @@
   let edits = 0;
   let lastSave = 0;
   let busy = false;
+  let saveTimer;
   let packageBusy = false;
   let printing = false;
   let previewing = false;
@@ -81,7 +85,39 @@
   function changed() {
     edits += 1;
     printDirty = true;
-    status("草稿有改动");
+    saveStatus("有改动，待保存");
+    scheduleSave();
+  }
+
+  function saveStatus(message, error = false) {
+    saveNotice.classList.toggle("is-error", error);
+    saveNotice.textContent = message;
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveDraft({ automatic: true }), 750);
+  }
+
+  function savedTime(timestamp) {
+    return new Date(timestamp).toLocaleTimeString("zh-CN", { hour12: false });
+  }
+
+  function readPosition() {
+    try {
+      return JSON.parse(localStorage.getItem(positionKey));
+    } catch {
+      return null;
+    }
+  }
+
+  function rememberPosition() {
+    if (!draft.updated || active === "preflight") return;
+    try {
+      localStorage.setItem(positionKey, JSON.stringify({ id: draft.id, section: active }));
+    } catch {
+      // 编辑位置属于可选偏好，草稿仍由 IndexedDB 保存。
+    }
   }
 
   function urlFor(image) {
@@ -107,44 +143,53 @@
     }
   }
 
-  function selectDraft(next) {
+  function selectDraft(next, section = "cover") {
+    clearTimeout(saveTimer);
     draft = structuredClone(next);
     for (const step of draft.steps) step.annotations ??= [];
     edits = 0;
     lastSave = 0;
     printDirty = true;
-    active = "cover";
+    active = ["cover", "acceptance", "preflight"].includes(section) || draft.steps.some(step => step.id === section) ? section : "cover";
     showDraftOptions();
     showEditor();
     releaseUnusedImages();
     status(draft.updated ? "已打开本地草稿" : "已新建项目");
+    saveStatus(draft.updated ? "上次保存 " + savedTime(draft.updated) : "本地自动保存已开启");
   }
 
-  async function saveDraft() {
-    if (busy) return false;
+  async function saveDraft({ automatic = false } = {}) {
+    if (busy || (automatic && edits === lastSave)) return false;
+    clearTimeout(saveTimer);
     busy = true;
+    let version = edits;
+    saveStatus("正在保存草稿…");
     for (const name of ["#save-draft", "#open-draft", "#new-draft"]) $(name).disabled = true;
     try {
       await finishImages();
-      const version = edits;
+      version = edits;
       const snapshot = structuredClone(draft);
       const stored = await storage.save(snapshot);
       const copied = stored.id !== draft.id;
+      const selected = picker.value === draft.id ? stored.id : picker.value;
       draft.id = stored.id;
       draft.revision = stored.revision;
       draft.updated = stored.updated;
       lastSave = version;
       saved = [stored, ...saved.filter(item => item.id !== stored.id)];
-      showDraftOptions();
-      status(copied ? "其他标签页已更新原草稿，当前内容已保存为副本" :
-        edits === version ? "已保存草稿与截图" : "已保存，当前还有新改动");
+      showDraftOptions(selected || draft.id);
+      rememberPosition();
+      saveStatus(edits !== version ? "有新改动，待保存" :
+        `${copied ? "已保存为副本" : "已保存"} ${savedTime(stored.updated)}`);
+      if (copied) status("其他标签页已更新原草稿，当前内容已保存为副本");
       return true;
     } catch {
-      status("保存失败。请检查浏览器存储空间后重试。", true);
+      saveStatus("保存失败，改动仍留在此页面。可点「保存草稿」重试。", true);
       return false;
     } finally {
       busy = false;
       for (const name of ["#save-draft", "#open-draft", "#new-draft"]) $(name).disabled = false;
+      if (edits !== version && edits !== lastSave) scheduleSave();
     }
   }
 
@@ -266,7 +311,7 @@
       if (active === step.id) renderWorkspace();
       renderOutline();
       releaseUnusedImages();
-      status("已添加截图。保存草稿可下次继续编辑。");
+      status("已添加截图。");
     } catch {
       if (pendingImages.get(step) === job) status("无法读取这张截图，请改用 PNG 或 JPEG。", true);
     } finally {
@@ -329,7 +374,7 @@
       showEditor();
     }
 
-    const suffix = rejected.length ? `有 ${rejected.length} 张未导入（${rejected.slice(0, 3).join("、")}${rejected.length > 3 ? "等" : ""}），请检查后补图。` : "保存草稿可下次继续编辑。";
+    const suffix = rejected.length ? `有 ${rejected.length} 张未导入（${rejected.slice(0, 3).join("、")}${rejected.length > 3 ? "等" : ""}），请检查后补图。` : "";
     status(`已导入 ${valid.length} 张截图。${suffix}`, rejected.length > 0);
   }
 
@@ -383,6 +428,10 @@
     return drop;
   }
 
+  function trainingFullPage(step) {
+    return step.trainingFullPage ?? (step.title.trim() === starterTitle);
+  }
+
   function renderStepEditor(step) {
     const index = draft.steps.indexOf(step);
     const header = element("div", "", "delivery-step-head");
@@ -403,7 +452,16 @@
     editable(title, step, "title", "步骤名称", 54, { wide: true });
     const fields = element("div", "", "delivery-fields");
     for (const [name, label] of notes) editable(fields, step, name, label, 180, { wide: true, multiline: true });
-    workspace.append(header, title, imageEditor(step), fields);
+    const layout = element("label", "", "delivery-batch-option");
+    const fullPage = element("input");
+    fullPage.type = "checkbox";
+    fullPage.checked = trainingFullPage(step);
+    fullPage.addEventListener("change", () => {
+      step.trainingFullPage = fullPage.checked;
+      changed();
+    });
+    layout.append(fullPage, " 培训版中单独一页");
+    workspace.append(header, title, imageEditor(step), fields, layout);
   }
 
   function moveStep(from, to) {
@@ -433,6 +491,7 @@
   function showEditor() {
     renderOutline();
     renderWorkspace();
+    rememberPosition();
   }
 
   const textValue = value => value.trim().replace(/\s+/g, " ") || "待补充";
@@ -465,20 +524,45 @@
     return body;
   }
 
+  function compactTrainingStep(step) {
+    return !trainingFullPage(step) && step.image && !step.annotations.length &&
+      notes.reduce((length, [field]) => length + step[field].trim().length, 0) <= 160;
+  }
+
+  function documentPages(training) {
+    const pages = [[{ title: training ? "客户培训手册" : "项目交付与操作说明", body: coverContent() }]];
+    for (const [index, step] of draft.steps.entries()) {
+      const compact = training && compactTrainingStep(step);
+      const card = { title: outlineLabel(step, index), body: stepContent(step), compact };
+      const lastPage = pages.at(-1);
+      if (compact && lastPage.length === 1 && lastPage[0].compact) {
+        lastPage.push(card);
+      } else {
+        pages.push([card]);
+      }
+    }
+    if (!training) pages.push(...checks.pages(draft.acceptance).map(page => [page]));
+    return pages;
+  }
+
+  function modeLabel() {
+    return pdfMode.selectedOptions[0].textContent.trim();
+  }
+
   function renderDocument() {
     if (!printDirty) return;
-    const pages = [
-      { title: "项目交付与操作说明", body: coverContent() },
-      ...draft.steps.map((step, index) => ({ title: outlineLabel(step, index), body: stepContent(step) })),
-      ...checks.pages(draft.acceptance),
-    ];
+    const pages = documentPages(pdfMode.value === "training");
     const projectTitle = draft.project.trim() || "VM 项目交付";
-    const banner = documentIssues().length ? projectTitle + " · 待补充稿" : projectTitle;
+    const banner = [projectTitle, modeLabel(), documentIssues().length ? "待补充稿" : ""].filter(Boolean).join(" · ");
     preview.replaceChildren(...pages.map((page, index) => {
       const sheet = element("article", "", "delivery-sheet");
-      sheet.append(element("p", banner, "delivery-headband"),
-        element("h2", page.title), page.body,
-        element("p", [draft.station.trim(), draft.version.trim(), `第 ${index + 1} 页 / 共 ${pages.length} 页`].filter(Boolean).join(" · "), "delivery-doc-footer"));
+      sheet.append(element("p", banner, "delivery-headband"));
+      for (const card of page) {
+        const section = element("section", "", page.length > 1 ? "delivery-compact-step" : "");
+        section.append(element("h2", card.title), card.body);
+        sheet.append(section);
+      }
+      sheet.append(element("p", [draft.station.trim(), draft.version.trim(), `第 ${index + 1} 页 / 共 ${pages.length} 页`].filter(Boolean).join(" · "), "delivery-doc-footer"));
       return sheet;
     }));
     printDirty = false;
@@ -499,17 +583,19 @@
     printing = true;
     const control = $("#print-delivery");
     control.disabled = true;
+    pdfMode.disabled = true;
     try {
       await finishImages();
       renderDocument();
       await Promise.all([...preview.querySelectorAll("img")].map(image => image.decode()));
-      document.title = (draft.project.trim() || "VM 项目") + " - 交付文档";
+      document.title = [draft.project.trim() || "VM 项目", modeLabel()].join(" - ");
       window.print();
     } catch {
       status("有截图尚未加载，请核对预览后重试。", true);
     } finally {
       printing = false;
       control.disabled = false;
+      pdfMode.disabled = false;
     }
   }
 
@@ -540,6 +626,7 @@
         issues.push([step.id, prefix + " · 有标注待写说明", `.delivery-mark-entry:nth-child(${unexplained + 1}) input`]);
       }
     });
+    if (pdfMode.value === "training") return issues;
     const rows = draft.acceptance.rows || [];
     if (!rows.length) issues.push(["acceptance", "现场验收记录待填写"]);
     rows.forEach((row, index) => {
@@ -559,9 +646,10 @@
 
   function renderPreflight() {
     const issues = documentIssues();
+    const summary = pdfMode.value === "training" ? "项目资料和培训图文已填写。" : "项目资料、图文说明和验收记录均已填写。";
     workspace.append(element("h2", "导出检查"),
-      element("p", issues.length ? `有 ${issues.length} 项待补充。点任一项可返回编辑，也可以先导出待补充稿。用于培训的文档可保留验收待填。` :
-        "项目资料、图文说明和验收记录均已填写。可预览并核对内容。", "delivery-note"));
+      element("p", issues.length ? `${modeLabel()}有 ${issues.length} 项待补充。点任一项可返回编辑，也可以先导出待补充稿。` :
+        modeLabel() + " · " + summary + "可预览并核对内容。", "delivery-note"));
     if (issues.length) {
       const list = element("ul", "", "delivery-issue-list");
       for (const [section, label, target] of issues) {
@@ -628,7 +716,7 @@
       const next = { ...body, id: crypto.randomUUID(), revision: 0, updated: 0 };
       if (!await switchDraft(next)) return;
       changed();
-      status("已打开项目包副本。点保存草稿可保留在当前浏览器。");
+      status("已打开项目包副本。");
     } catch (error) {
       status(error.message || "无法打开项目包。", true);
     } finally {
@@ -636,7 +724,7 @@
     }
   }
 
-  $("#save-draft").addEventListener("click", saveDraft);
+  $("#save-draft").addEventListener("click", () => saveDraft());
   $("#open-draft").addEventListener("click", () => {
     const target = saved.find(item => item.id === picker.value);
     if (target && (target.id !== draft.id || edits === lastSave)) switchDraft(target);
@@ -647,6 +735,11 @@
     togglePreview();
   });
   $("#print-delivery").addEventListener("click", requestExport);
+  pdfMode.addEventListener("change", () => {
+    printDirty = true;
+    if (previewing) renderDocument();
+    else if (active === "preflight") renderWorkspace();
+  });
   $("#export-project").addEventListener("click", exportPackage);
   $("#import-project").addEventListener("click", () => $("#project-package-input").click());
   $("#project-package-input").addEventListener("change", event => {
@@ -723,7 +816,11 @@
     workspace.querySelector("[name=title]").focus();
   });
   $("#add-outline").addEventListener("click", () => {
-    const additional = dualMarkTemplate.map(fields => newStep(...fields));
+    const additional = dualMarkTemplate.map(fields => {
+      const step = newStep(...fields);
+      if (step.title === "坐标换算") step.trainingFullPage = true;
+      return step;
+    });
     if (untouchedStarter()) draft.steps = [];
     draft.steps.push(...additional);
     active = additional[0].id;
@@ -756,6 +853,9 @@
   $("#skip-transfer").addEventListener("click", hideTransfer);
   window.addEventListener("beforeprint", renderDocument);
   window.addEventListener("afterprint", () => { document.title = "客户交付文档 · VisionMaster 实操手册"; });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveDraft({ automatic: true });
+  });
   window.addEventListener("beforeunload", event => {
     if (edits === lastSave && !pendingImages.size) return;
     event.preventDefault();
@@ -764,10 +864,15 @@
 
   showEditor();
   storage.list().then(items => {
-    saved = items;
-    if (items.length && !edits && !draft.revision && !busy && !previewing) selectDraft(items[0]);
-    else showDraftOptions();
-  }).catch(() => status("浏览器存储暂不可用。仍可编辑并导出 PDF。", true));
+    saved = [...saved, ...items.filter(item => !saved.some(current => current.id === item.id))];
+    if (items.length && !edits && !pendingImages.size && !draft.revision && !busy && !previewing) {
+      const position = readPosition();
+      const recent = items.find(item => item.id === position?.id);
+      selectDraft(recent || items[0], recent ? position.section : "cover");
+    } else {
+      showDraftOptions();
+    }
+  }).catch(() => saveStatus("浏览器存储暂不可用。可以继续编辑并导出项目包。", true));
   if (new URLSearchParams(location.search).get("accept") === "1") {
     transfer = checks.readTransfer();
     $("#accept-transfer").hidden = false;

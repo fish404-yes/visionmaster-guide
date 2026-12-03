@@ -7,14 +7,14 @@
   <title>客户交付文档 · VisionMaster 实操手册</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css?v=nav-2">
-  <link rel="stylesheet" href="assets/delivery.css?v=delivery-3">
+  <link rel="stylesheet" href="assets/delivery.css?v=delivery-4">
   <link rel="stylesheet" href="assets/delivery-annotations.css">
   <link rel="stylesheet" href="assets/delivery-acceptance.css">
   <script src="assets/delivery-store.js" defer></script>
-  <script src="assets/delivery-acceptance.js" defer></script>
+  <script src="assets/delivery-acceptance.js?v=delivery-4" defer></script>
   <script src="assets/delivery-annotations.js" defer></script>
-  <script src="assets/delivery-package.js" defer></script>
-  <script src="assets/delivery.js?v=delivery-3" defer></script>
+  <script src="assets/delivery-package.js?v=delivery-4" defer></script>
+  <script src="assets/delivery.js?v=delivery-4" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
@@ -29,12 +29,21 @@
     <div class="page-intro delivery-intro">
       <div><h1>客户交付文档</h1><p>粘贴 VM 截图，写上客户需要知道的动作和结果，再把交付稿存为 A4 PDF。</p></div>
       <div class="delivery-actions">
+        <label class="delivery-mode" for="delivery-mode">PDF 用途
+          <select id="delivery-mode">
+            <option value="acceptance">项目验收版</option>
+            <option value="training">客户培训版</option>
+          </select>
+        </label>
         <button type="button" id="save-draft" class="button">保存草稿</button>
         <button type="button" id="toggle-preview" class="button" aria-pressed="false">预览文档</button>
         <button type="button" id="print-delivery" class="button button-primary">导出 PDF</button>
       </div>
     </div>
-    <div id="delivery-status" class="delivery-status" role="status"></div>
+    <div class="delivery-status-row">
+      <div id="delivery-status" class="delivery-status" role="status"></div>
+      <div id="delivery-save-status" class="delivery-status" role="status">本地自动保存已开启</div>
+    </div>
     <div id="accept-transfer" class="callout delivery-transfer" hidden>
       <p id="accept-transfer-text">已收到本标签页的工位验收记录。</p>
       <div class="delivery-actions"><button type="button" class="button button-primary" id="apply-transfer">带入当前草稿</button><button type="button" class="button" id="skip-transfer">关闭提示</button></div>

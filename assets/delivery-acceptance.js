@@ -254,8 +254,9 @@
       const context = [data.project ? "验收项目 " + data.project : "", data.station ? "工位 " + data.station : "",
         data.version ? "VM " + data.version : "", data.date ? "验收日期 " + data.date : ""].filter(Boolean);
       if (context.length) body.append(element("p", context.join(" · "), "acceptance-print-context"));
-      const tolerances = Object.entries(toleranceLabels).map(([axis, label]) => `${label} ${data.tolerances[axis] || "待补充"}`);
-      body.append(element("p", "允许误差  " + tolerances.join("  /  "), "acceptance-print-context"));
+      const tolerances = Object.entries(toleranceLabels).filter(([axis]) => data.tolerances[axis])
+        .map(([axis, label]) => `${label} ${data.tolerances[axis]}`);
+      if (tolerances.length) body.append(element("p", "允许误差  " + tolerances.join("  /  "), "acceptance-print-context"));
       if (rows.length) {
         const grid = table(["检查项", "验收要求", "现场实测", "结论"],
           rows.slice(index * rowsPerPage, (index + 1) * rowsPerPage).map(row =>

@@ -2,7 +2,11 @@
 .delivery-intro p { color: var(--muted); margin-top: 8px; }
 .delivery-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .delivery-actions .button, .delivery-sidebar .button { white-space: normal; }
+.delivery-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; color: var(--muted); }
+.delivery-mode select { min-height: 41px; padding: 7px; border: 1px solid #c8d4e7; border-radius: 6px; background: var(--white); color: var(--ink); font: inherit; }
+.delivery-status-row { display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: space-between; }
 .delivery-status { min-height: 24px; margin-bottom: 8px; color: var(--muted); font-size: 14px; }
+.delivery-status:empty { display: none; }
 .delivery-status.is-error { color: #9b2836; }
 .delivery-transfer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .delivery-layout { display: grid; grid-template-columns: minmax(220px, 275px) minmax(0,1fr); gap: 15px; align-items: start; }
@@ -58,6 +62,11 @@
 .delivery-image-missing { padding: 12px 0; color: #627089; }
 .delivery-blocks { margin: 0; }
 .delivery-blocks div { margin: 8px 0; }
+.delivery-compact-step + .delivery-compact-step { margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line); }
+.delivery-compact-step .delivery-doc-image { --annotation-max-height: 72mm; margin: 5px 0; }
+.delivery-compact-step .delivery-blocks > div { margin: 3px 0; }
+.delivery-compact-step .delivery-blocks dt, .delivery-compact-step .delivery-blocks dd { display: inline; }
+.delivery-compact-step .delivery-blocks dt { margin-inline-end: 0.6em; }
 
 @media (max-width: 760px) {
   .delivery-intro { align-items: start; flex-direction: column; }
@@ -79,4 +88,6 @@
   .delivery-headband, .delivery-doc-footer { font-size: 9pt; }
   .delivery-doc-image, .delivery-blocks > div, .delivery-cover-fields > div { break-inside: avoid; }
   .delivery-sheet h2 { font-size: 18pt; break-after: avoid; }
+  .delivery-compact-step { break-inside: avoid; }
+  .delivery-compact-step h2 { font-size: 14pt; }
 }

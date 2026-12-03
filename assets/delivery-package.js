@@ -121,9 +121,12 @@
     for (const [index, item] of body.steps.entries()) {
       const number = index + 1;
       const fields = copyText(item, stepFields, `第 ${number} 张图文卡的说明格式有误。`);
+      if (item.trainingFullPage !== undefined && typeof item.trainingFullPage !== "boolean") {
+        throw new Error(`第 ${number} 张图文卡的版式设置有误。`);
+      }
       const annotations = annotationsOf(item.annotations, number, item.image);
       const image = await decodeImage(item.image, number);
-      steps.push({ id: crypto.randomUUID(), ...fields, image, annotations });
+      steps.push({ id: crypto.randomUUID(), ...fields, image, annotations, trainingFullPage: item.trainingFullPage });
     }
     return { ...project, steps, acceptance };
   }
@@ -153,7 +156,7 @@
         }
         image = { type: step.image.type, base64: await toBase64(step.image, number) };
       }
-      steps.push({ ...fields, image, annotations });
+      steps.push({ ...fields, image, annotations, trainingFullPage: step.trainingFullPage });
     }
     const data = { format, version: schemaVersion, document: { ...project, steps, acceptance } };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
