@@ -1,3 +1,4 @@
+.delivery-header .header-inner { grid-template-columns: 1fr auto; padding-block: 0; }
 .delivery-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 13px; }
 .delivery-intro p { color: var(--muted); margin-top: 8px; }
 .delivery-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }

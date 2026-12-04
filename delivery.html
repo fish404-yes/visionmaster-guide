@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="粘贴 VM 流程截图、编写客户操作说明，预览和打印项目交付 PDF。">
-  <title>客户交付文档 · VisionMaster 实操手册</title>
+  <title>交付文档生成 · VisionMaster</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="assets/site.css?v=nav-2">
-  <link rel="stylesheet" href="assets/delivery.css?v=delivery-12">
+  <link rel="stylesheet" href="assets/delivery.css?v=delivery-13">
   <link rel="stylesheet" href="assets/delivery-annotations.css">
   <link rel="stylesheet" href="assets/delivery-acceptance.css?v=delivery-10">
   <script src="assets/delivery-store.js" defer></script>
@@ -20,16 +20,15 @@
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主内容</a>
-  <header class="site-header">
+  <header class="site-header delivery-header">
     <div class="container header-inner">
-      <a class="brand" href="./?v=nav-2" aria-label="VisionMaster 实操手册首页"><span class="brand-mark" aria-hidden="true"></span><span class="brand-type"><strong>VisionMaster</strong><span>实操手册</span></span></a>
-      <nav class="main-nav" aria-label="站点导航"><a href="./?v=nav-2">首页</a><a href="operators.html?v=nav-2">算子手册</a><a href="cases.html?v=nav-2">实操案例</a><a href="debug.html?v=nav-2">调机台</a><a href="delivery.html?v=nav-2" aria-current="page">交付文档</a></nav>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-type"><strong>VisionMaster</strong></span></div>
       <a class="repo-link" href="https://github.com/fish404-yes/visionmaster-guide">GitHub 仓库</a>
     </div>
   </header>
   <main id="main" class="container page-main delivery-main">
     <div class="page-intro delivery-intro">
-      <div><h1>客户交付文档</h1><p>粘贴 VM 截图，写上客户需要知道的动作和结果，再把交付稿存为 A4 PDF。</p></div>
+      <div><h1>交付文档生成</h1><p>粘贴 VM 截图，写上客户需要知道的动作和结果，再把交付稿存为 A4 PDF。</p></div>
       <div class="delivery-actions">
         <button type="button" id="toggle-captures" class="button" aria-expanded="false" aria-controls="delivery-captures">待整理截图</button>
         <label class="delivery-mode" for="delivery-mode">PDF 用途
@@ -117,6 +116,6 @@
     <section id="delivery-preview" aria-label="A4 文档预览" hidden></section>
     <noscript><p class="no-script">请开启 JavaScript 使用交付文档工具。</p></noscript>
   </main>
-  <footer class="site-footer"><div class="container footer-inner"><div><strong>VisionMaster 实操手册</strong><p>截图和草稿保存在当前浏览器。</p></div><div class="footer-links"><a href="case.html?id=dual-mark">双 Mark 案例</a><a href="checklist.html">工位验收表</a></div></div></footer>
+  <footer class="site-footer"><div class="container footer-inner"><p>截图和草稿保存在当前浏览器。</p></div></footer>
 </body>
 </html>

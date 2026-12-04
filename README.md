@@ -1,8 +1,11 @@
-# VisionMaster 算子实操手册
+# VisionMaster 交付文档生成
 
-公开的中文 VM 算子手册和应用案例，适合搭建流程、现场调参以及复习常用模块。内容依据 VisionMaster 4.4.3，包含 22 个可检索算子和 3 个实操案例。
+用 VM 流程截图和操作说明制作客户培训及项目验收文档。站点首页直接进入交付文档编辑器。 [打开交付文档生成](https://fish404-yes.github.io/visionmaster-guide/)
 
-- [打开网站](https://fish404-yes.github.io/visionmaster-guide/)
+## 学习资料
+
+中文 VM 算子手册和应用案例依据 VisionMaster 4.4.3 整理，包含 22 个可检索算子和 3 个实操案例。
+
 - [查算子](https://fish404-yes.github.io/visionmaster-guide/operators.html)
 - [看实操案例](https://fish404-yes.github.io/visionmaster-guide/cases.html)
 
