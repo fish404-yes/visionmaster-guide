@@ -61,7 +61,11 @@
   }
 
   function stepText(step, label) {
-    const fields = copyText(step, stepFields, `${label}的说明格式有误。`);
+    const limits = { ...stepFields };
+    for (const name of ["purposeTitle", "successTitle", "failureTitle"]) {
+      if (step?.[name] !== undefined) limits[name] = 24;
+    }
+    const fields = copyText(step, limits, `${label}的说明格式有误。`);
     if (step.trainingFullPage !== undefined && typeof step.trainingFullPage !== "boolean") {
       throw new Error(`${label}的版式设置有误。`);
     }

@@ -22,6 +22,9 @@
 .delivery-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px; }
 .delivery-fields label { display: grid; align-content: start; gap: 3px; min-width: 0; }
 .delivery-fields .wide { grid-column: 1 / -1; }
+.delivery-note-title-editor summary { width: fit-content; color: var(--blue); cursor: pointer; font-size: 14px; }
+.delivery-note-title-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); margin-top: 8px; }
+.delivery-note-title-editor .delivery-note { margin: 4px 0 0; }
 .draft-actions { margin-top: 8px; }
 .delivery-sidebar .delivery-subheading { margin-top: 20px; }
 #delivery-outline { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 4px; }

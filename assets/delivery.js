@@ -281,23 +281,26 @@
   }
 
   function editable(container, owner, name, label, length, options = {}) {
-    const field = element("label", label, options.wide ? "wide" : "");
+    const field = element("label", "", options.wide ? "wide" : "");
+    const caption = element("span", label);
     const input = element(options.multiline ? "textarea" : "input");
     input.name = name;
     input.maxLength = length;
-    input.value = owner[name];
+    input.value = options.value ?? owner[name];
     if (options.placeholder) input.placeholder = options.placeholder;
     if (options.multiline) input.rows = options.rows || 2;
     input.addEventListener("input", () => {
       owner[name] = input.value;
+      options.onChange?.();
       changed();
       if (name === "title") {
         const label = outline.querySelector('[aria-current="page"] .delivery-outline-label');
         label.textContent = outlineLabel(owner, draft.steps.indexOf(owner));
       }
     });
-    field.append(input);
+    field.append(caption, input);
     container.append(field);
+    return caption;
   }
 
   function renderCoverEditor() {
@@ -673,6 +676,10 @@
     return step.trainingFullPage ?? (step.title.trim() === starterTitle);
   }
 
+  function noteTitle(step, name, fallback = "") {
+    return step[name + "Title"]?.trim().replace(/\s+/g, " ") || fallback;
+  }
+
   function renderStepEditor(step) {
     workspace.dataset.captureStep = step.id;
     const index = draft.steps.indexOf(step);
@@ -711,9 +718,18 @@
     pictures.append(imageEditor(step));
     if (paired) pictures.append(imageEditor(step, true));
     const fields = element("div", "", "delivery-fields");
-    for (const [name, label] of notes) {
+    const titleEditor = element("details", "", "delivery-note-title-editor wide");
+    const titleFields = element("div", "", "delivery-fields delivery-note-title-fields");
+    titleEditor.append(element("summary", "修改小标题"), titleFields,
+      element("p", "清空可恢复默认标题。", "delivery-note"));
+    fields.append(titleEditor);
+    for (const [index, [name, label]] of notes.entries()) {
       const placeholder = paired && name === "failure" ? "把排查、复拍等动作分行填写" : "";
-      editable(fields, step, name, label, 180, { wide: true, multiline: true, placeholder });
+      const visibleLabel = () => noteTitle(step, name, label);
+      const caption = editable(fields, step, name, visibleLabel(), 180, { wide: true, multiline: true, placeholder });
+      editable(titleFields, step, name + "Title", `第 ${index + 1} 段小标题`, 24, {
+        value: visibleLabel(), placeholder: label, onChange: () => { caption.textContent = visibleLabel(); },
+      });
     }
     if (paired) {
       editable(fields, step.comparison, "signal", "异常判断（选填）", 100, { wide: true, multiline: true });
@@ -785,7 +801,7 @@
     if (step.comparison?.enabled) return exceptionPage(step);
     const body = element("div");
     body.append(printPicture(step, "流程截图", (step.title.trim() || "该步骤") + "的流程截图"));
-    body.append(definitionList(notes.map(([name, label]) => [label, step[name]]), "delivery-blocks"));
+    body.append(definitionList(notes.map(([name, label]) => [noteTitle(step, name, label), step[name]]), "delivery-blocks"));
     return body;
   }
 
@@ -794,7 +810,11 @@
     const { signal, recovery } = step.comparison;
     const textLength = step.purpose.length + step.success.length + step.failure.length + (signal?.length || 0) + (recovery?.length || 0);
     body.classList.toggle("delivery-exception-dense", textLength > 420);
-    if (step.purpose.trim()) body.append(element("p", textValue(step.purpose), "delivery-exception-intro"));
+    const purposeTitle = noteTitle(step, "purpose");
+    if (step.purpose.trim()) {
+      body.append(purposeTitle ? definitionList([[purposeTitle, step.purpose]], "delivery-blocks") :
+        element("p", textValue(step.purpose), "delivery-exception-intro"));
+    }
     if (signal?.trim()) {
       const callout = element("p", "", "delivery-exception-signal");
       callout.append(element("strong", "异常判断"), element("span", textValue(signal)));
@@ -806,9 +826,9 @@
       group.append(element("h3", label), printPicture(picture, label));
       comparison.append(group);
     }
-    body.append(comparison, definitionList([["判断依据", step.success]], "delivery-blocks"));
+    body.append(comparison, definitionList([[noteTitle(step, "success", "判断依据"), step.success]], "delivery-blocks"));
     const actions = element("section", "", "delivery-exception-actions");
-    actions.append(element("h3", "处理步骤"));
+    actions.append(element("h3", noteTitle(step, "failure", "处理步骤")));
     const lines = step.failure.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     if (lines.length > 1 && lines.length <= 3) {
       const list = element("ol");
@@ -960,7 +980,7 @@
         }
       }
       for (const [field, label] of notes) {
-        if (!step[field].trim()) issues.push([step.id, prefix + " · 待填写「" + label + "」", `[name="${field}"]`]);
+        if (!step[field].trim()) issues.push([step.id, prefix + " · 待填写「" + noteTitle(step, field, label) + "」", `[name="${field}"]`]);
       }
     });
     if (pdfMode.value === "training") return issues;
